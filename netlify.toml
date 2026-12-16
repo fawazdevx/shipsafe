@@ -9,6 +9,10 @@
   # Set NEXT_PUBLIC_API_URL in the Netlify UI (Site configuration → Environment variables) to your backend's
   # public https URL. It is baked into the build, so redeploy after changing it.
 
+# Next.js runtime (OpenNext adapter). Without it Netlify publishes .next as static files and every page 404s.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
 # ShipSafe's own site should pass ShipSafe's checks.
 [[headers]]
   for = "/*"
