@@ -30,7 +30,7 @@ export default function ScanForm() {
 
   return (
     <form onSubmit={submit} className="w-full" noValidate>
-      <div className="flex flex-col gap-2 rounded-2xl border border-line-2 bg-panel/90 p-2 shadow-2xl shadow-violet/10 sm:flex-row">
+      <div className="flex flex-col gap-2 rounded-2xl border border-line-2 bg-panel p-2 shadow-[0_20px_50px_-30px_rgba(14,42,35,0.35)] sm:flex-row">
         <label htmlFor="target" className="sr-only">Website address</label>
         <div className="flex flex-1 items-center gap-2 px-3">
           <Lock className="h-4 w-4 shrink-0 text-dim" aria-hidden />
@@ -46,7 +46,7 @@ export default function ScanForm() {
               setUrl(e.target.value);
               setError(null);
             }}
-            className="h-12 w-full bg-transparent text-base text-white placeholder:text-dim focus:outline-none"
+            className="h-12 w-full bg-transparent text-base text-ink placeholder:text-dim focus:outline-none"
             aria-invalid={!!error}
             aria-describedby="scan-error"
           />
@@ -54,7 +54,7 @@ export default function ScanForm() {
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-violet px-6 font-medium text-white transition hover:bg-violet-2 disabled:opacity-60"
+          className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-ink px-6 font-medium text-paper transition hover:bg-ink-2 disabled:opacity-60"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
           {busy ? "Starting…" : "Scan your website"}
@@ -69,11 +69,11 @@ export default function ScanForm() {
             setAuthorized(e.target.checked);
             setError(null);
           }}
-          className="mt-0.5 h-4 w-4 shrink-0 accent-violet-500"
+          className="mt-0.5 h-4 w-4 shrink-0 accent-[#0e2a23]"
         />
         <span>I own this website or am authorized to assess it. ShipSafe sends a few ordinary, non-invasive requests.</span>
       </label>
-      <p id="scan-error" role="alert" className="mt-2 min-h-5 text-sm text-rose-300">
+      <p id="scan-error" role="alert" className="mt-2 min-h-5 text-sm text-rose-700">
         {error}
       </p>
     </form>

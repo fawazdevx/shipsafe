@@ -68,15 +68,15 @@ export default function ReportView() {
 function Problem({ title, message, target }: { title: string; message: string; target?: string }) {
   return (
     <div className="mx-auto max-w-2xl px-4 py-20 sm:px-6">
-      <div className="rounded-2xl border border-rose-400/30 bg-rose-500/5 p-6">
-        <div className="flex items-center gap-2 text-rose-300">
+      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6">
+        <div className="flex items-center gap-2 text-rose-700">
           <AlertTriangle className="h-5 w-5" aria-hidden />
           <h1 className="font-semibold">{title}</h1>
         </div>
         {target ? <p className="mt-2 font-mono text-sm text-muted">{target}</p> : null}
         <p className="mt-3 text-sm text-muted">{message}</p>
         <p className="mt-3 text-sm text-dim">No score was produced, because ShipSafe only reports results from checks that actually ran.</p>
-        <Link href="/#scan" className="mt-5 inline-flex items-center gap-2 rounded-lg bg-violet px-4 py-2 text-sm font-medium hover:bg-violet-2">
+        <Link href="/#scan" className="mt-5 inline-flex items-center gap-2 rounded-lg bg-ink text-paper px-4 py-2 text-sm font-medium hover:bg-ink-2">
           <RefreshCw className="h-4 w-4" aria-hidden /> Try another scan
         </Link>
       </div>
@@ -89,7 +89,7 @@ function Progress({ target, elapsed, status }: { target?: string; elapsed: numbe
     <div className="mx-auto max-w-2xl px-4 py-20 sm:px-6" aria-live="polite">
       <div className="rounded-2xl border border-line-2 bg-panel/80 p-6">
         <div className="flex items-center gap-3">
-          <Loader2 className="h-5 w-5 animate-spin text-cyan" aria-hidden />
+          <Loader2 className="h-5 w-5 animate-spin text-sky-ink" aria-hidden />
           <div>
             <h1 className="font-semibold">{status === "queued" ? "Waiting for a free scanner…" : "Assessing your website"}</h1>
             {target ? <p className="font-mono text-sm text-muted">{target}</p> : null}
@@ -99,7 +99,7 @@ function Progress({ target, elapsed, status }: { target?: string; elapsed: numbe
         <ul className="mt-6 space-y-2 text-sm text-muted">
           {CHECK_STEPS.map((s) => (
             <li key={s} className="flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-violet-2/70" aria-hidden /> {s}
+              <span className="h-1.5 w-1.5 rounded-full bg-coral-bright" aria-hidden /> {s}
             </li>
           ))}
         </ul>
@@ -136,10 +136,10 @@ function ReportBody({ report }: { report: Report }) {
             {new Date(report.finishedAt).toLocaleString()} · coverage {report.coverage}% · scanner v{report.scannerVersion}
           </p>
           {report.cappedByCritical ? (
-            <p className="mt-2 text-sm text-rose-300">Score capped at 40 because a critical check failed.</p>
+            <p className="mt-2 text-sm text-rose-700">Score capped at 40 because a critical check failed.</p>
           ) : null}
           {report.grade === "Incomplete" ? (
-            <p className="mt-2 text-sm text-amber-200">Coverage is below 60%, so no grade is given. Some checks could not run.</p>
+            <p className="mt-2 text-sm text-amber-800">Coverage is below 60%, so no grade is given. Some checks could not run.</p>
           ) : null}
         </div>
         <dl className="grid grid-cols-5 gap-2 text-center md:w-80">
@@ -164,7 +164,7 @@ function ReportBody({ report }: { report: Report }) {
             </div>
             <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-violet to-cyan"
+                className="h-full rounded-full bg-mint-ink"
                 style={{ width: `${c.assessed ? c.score : 0}%` }}
               />
             </div>
@@ -184,7 +184,7 @@ function ReportBody({ report }: { report: Report }) {
                 <button
                   key={f}
                   onClick={() => setFilter(f)}
-                  className={`rounded-full border px-3 py-1 text-xs capitalize transition ${filter === f ? "border-violet bg-violet/20 text-white" : "border-line text-muted hover:text-white"}`}
+                  className={`rounded-full border px-3 py-1 text-xs capitalize transition ${filter === f ? "border-ink bg-ink text-paper" : "border-line text-muted hover:text-ink"}`}
                   aria-pressed={filter === f}
                 >
                   {f === "all" ? "All issues" : f} <span className="tabular-nums text-dim">{n}</span>
@@ -215,7 +215,7 @@ function ReportBody({ report }: { report: Report }) {
             </details>
           ) : null}
           <div className="mt-6 rounded-xl border border-line bg-panel/40 p-4 text-sm text-muted">
-            <h3 className="font-medium text-white">Assessment limitations</h3>
+            <h3 className="font-medium text-ink">Assessment limitations</h3>
             <ul className="mt-2 list-disc space-y-1 pl-5">
               {report.limitations.map((l) => (
                 <li key={l}>{l}</li>
@@ -250,7 +250,7 @@ function FindingCard({ f, rem }: { f: Finding; rem?: Analysis["remediations"][nu
           <p className="text-muted">{f.description}</p>
           <div>
             <p className="text-xs font-medium uppercase tracking-wider text-dim">Evidence (observed)</p>
-            <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-ink p-3 font-mono text-xs text-cyan/90">{f.evidence}</pre>
+            <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-ink p-3 font-mono text-xs text-mint">{f.evidence}</pre>
           </div>
           {f.impact ? (
             <p>
@@ -266,8 +266,8 @@ function FindingCard({ f, rem }: { f: Finding; rem?: Analysis["remediations"][nu
           ) : null}
           {f.remediation ? <CodeBlock label="Fix" code={f.remediation} /> : null}
           {rem ? (
-            <div className="rounded-lg border border-violet/30 bg-violet/5 p-3">
-              <p className="flex items-center gap-1.5 text-xs font-medium text-violet-2">
+            <div className="rounded-lg border border-coral-bright/40 bg-coral-soft/50 p-3">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-coral">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden /> Analyst guidance
               </p>
               {rem.whyItMatters ? <p className="mt-2 text-muted">{rem.whyItMatters}</p> : null}
@@ -299,13 +299,13 @@ function CodeBlock({ label, code }: { label: string; code: string }) {
               setCopied(false);
             }
           }}
-          className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs text-muted hover:text-white"
+          className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs text-muted hover:text-ink"
         >
-          {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
+          {copied ? <Check className="h-3.5 w-3.5 text-mint-ink" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <pre className="mt-1 overflow-x-auto rounded-lg bg-ink p-3 font-mono text-xs text-slate-200">{code}</pre>
+      <pre className="mt-1 overflow-x-auto rounded-lg bg-ink p-3 font-mono text-xs text-paper">{code}</pre>
     </div>
   );
 }
@@ -354,7 +354,7 @@ function AnalystPanel({ report, analysis, onAnalysis }: { report: Report; analys
     <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
       <div className="rounded-2xl border border-line-2 bg-panel/80 p-5">
         <h2 className="flex items-center gap-2 font-semibold">
-          <Sparkles className="h-4 w-4 text-violet-2" aria-hidden /> AI security analyst
+          <Sparkles className="h-4 w-4 text-coral" aria-hidden /> AI security analyst
         </h2>
         <p className="mt-1 text-sm text-muted">Explains and prioritizes the findings above and writes fixes for your stack. It cannot change results.</p>
         <div className="mt-4 flex gap-2">
@@ -369,18 +369,18 @@ function AnalystPanel({ report, analysis, onAnalysis }: { report: Report; analys
               <option key={s.id} value={s.id}>{s.label}</option>
             ))}
           </select>
-          <button onClick={run} disabled={loading} className="inline-flex h-10 items-center gap-2 rounded-lg bg-violet px-4 text-sm font-medium hover:bg-violet-2 disabled:opacity-60">
+          <button onClick={run} disabled={loading} className="inline-flex h-10 items-center gap-2 rounded-lg bg-ink text-paper px-4 text-sm font-medium hover:bg-ink-2 disabled:opacity-60">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
             {analysis ? "Re-run" : "Analyze"}
           </button>
         </div>
-        {err ? <p className="mt-3 text-sm text-rose-300" role="alert">{err}</p> : null}
+        {err ? <p className="mt-3 text-sm text-rose-700" role="alert">{err}</p> : null}
         {analysis ? (
           <div className="mt-4 space-y-3 text-sm">
             <p className="text-xs text-dim">
               {analysis.source === "nebius" ? `Generated by ${analysis.model} on Nebius Token Factory` : "ShipSafe built-in guidance (AI not used)"}
             </p>
-            {analysis.notice ? <p className="rounded-lg bg-amber-400/10 p-2 text-xs text-amber-200">{analysis.notice}</p> : null}
+            {analysis.notice ? <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">{analysis.notice}</p> : null}
             <p>{analysis.summary}</p>
             {analysis.priorities.length ? (
               <ol className="space-y-1.5">
@@ -388,7 +388,7 @@ function AnalystPanel({ report, analysis, onAnalysis }: { report: Report; analys
                   const f = report.findings.find((x) => x.id === p.findingId);
                   return (
                     <li key={p.findingId} className="flex gap-2">
-                      <span className="tabular-nums text-violet-2">{p.rank}.</span>
+                      <span className="tabular-nums text-coral">{p.rank}.</span>
                       <span>
                         <span className="font-medium">{f?.title ?? p.findingId}</span>
                         <span className="block text-xs text-dim">{p.reason}</span>
@@ -409,7 +409,7 @@ function AnalystPanel({ report, analysis, onAnalysis }: { report: Report; analys
           {chat.length === 0 ? <p className="text-dim">e.g. &ldquo;What should I fix first?&rdquo; or &ldquo;How do I add a CSP without breaking my analytics?&rdquo;</p> : null}
           {chat.map((m, i) => (
             <div key={i} className={m.role === "user" ? "text-right" : ""}>
-              <p className={`inline-block max-w-full whitespace-pre-wrap rounded-xl px-3 py-2 text-left ${m.role === "user" ? "bg-violet/25" : "bg-panel-2"}`}>{m.content}</p>
+              <p className={`inline-block max-w-full whitespace-pre-wrap rounded-xl px-3 py-2 text-left ${m.role === "user" ? "bg-mint" : "bg-panel-2"}`}>{m.content}</p>
               {m.source ? <p className="mt-1 text-[11px] text-dim">{m.source}</p> : null}
             </div>
           ))}
@@ -419,7 +419,7 @@ function AnalystPanel({ report, analysis, onAnalysis }: { report: Report; analys
         <form onSubmit={send} className="mt-3 flex gap-2">
           <label htmlFor="ask" className="sr-only">Question</label>
           <input id="ask" value={q} onChange={(e) => setQ(e.target.value)} maxLength={1000} placeholder="Ask a question…" className="h-10 flex-1 rounded-lg border border-line bg-panel-2 px-3 text-sm placeholder:text-dim" />
-          <button type="submit" disabled={asking || !q.trim()} className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-violet hover:bg-violet-2 disabled:opacity-50" aria-label="Send">
+          <button type="submit" disabled={asking || !q.trim()} className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-ink text-paper hover:bg-ink-2 disabled:opacity-50" aria-label="Send">
             <Send className="h-4 w-4" aria-hidden />
           </button>
         </form>

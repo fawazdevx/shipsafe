@@ -1,41 +1,81 @@
 @import "tailwindcss";
 
+/* Showcase palette: light cream, deep green ink, coral, mint and sky. */
 @theme inline {
-  --color-ink: #060a18;
-  --color-panel: #0c1226;
-  --color-panel-2: #111a33;
-  --color-line: #1e2a4a;
-  --color-line-2: #2a3a63;
-  --color-muted: #94a3c4;
-  --color-dim: #64749a;
-  --color-violet: #8b5cf6;
-  --color-violet-2: #a78bfa;
-  --color-cyan: #22d3ee;
+  --color-paper: #fbf7ef;
+  --color-panel: #ffffff;
+  --color-panel-2: #f4efe4;
+  --color-line: #e7e0d1;
+  --color-line-2: #d6ccb7;
+  --color-ink: #0e2a23;
+  --color-ink-2: #1b4337;
+  --color-muted: #3c5850;
+  --color-dim: #5b6f68;
+  --color-coral: #ad3922;
+  --color-coral-bright: #ff7a5c;
+  --color-coral-soft: #ffe4dc;
+  --color-mint: #d3f0e2;
+  --color-mint-ink: #1d6f4d;
+  --color-sky: #d7ebf6;
+  --color-sky-ink: #1d5f80;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-serif-italic);
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
   scroll-behavior: smooth;
 }
 
 body {
-  background: var(--color-ink);
-  color: #f1f5ff;
+  background: var(--color-paper);
+  color: var(--color-ink);
 }
 
 .bg-grid {
   background-image:
-    radial-gradient(60rem 30rem at 50% -10%, rgba(139, 92, 246, 0.18), transparent 70%),
-    radial-gradient(40rem 20rem at 85% 10%, rgba(34, 211, 238, 0.07), transparent 70%);
+    radial-gradient(50rem 26rem at 12% -8%, rgba(211, 240, 226, 0.9), transparent 70%),
+    radial-gradient(40rem 22rem at 92% 4%, rgba(215, 235, 246, 0.85), transparent 70%);
+}
+
+.font-accent {
+  font-family: var(--font-serif), ui-serif, Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
 ::selection {
-  background: rgba(139, 92, 246, 0.4);
+  background: rgba(255, 122, 92, 0.3);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-cyan);
+  outline: 2px solid var(--color-coral);
   outline-offset: 2px;
+}
+
+/* Section reveal: content is visible by default; JS adds .reveal-armed only when motion is allowed. */
+.reveal-armed [data-reveal] {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--i, 0) * 65ms);
+}
+.reveal-armed [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal-armed [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
