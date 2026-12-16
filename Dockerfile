@@ -26,4 +26,6 @@ ENV PORT=8787 \
     TRUST_PROXY=1 \
     PYTHONUNBUFFERED=1
 EXPOSE 8787
+# The uv base image may set its own entrypoint; clear it so the start script is what runs.
+ENTRYPOINT []
 CMD ["sh", "/app/start.sh"]

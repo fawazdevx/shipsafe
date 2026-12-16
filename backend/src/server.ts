@@ -155,6 +155,7 @@ export function createApp(opts: AppOptions = {}) {
 
 if (import.meta.main) {
   const app = createApp({ dbPath: process.env.SHIPSAFE_DB ?? "shipsafe.db" });
-  const server = Bun.serve({ port: Number(process.env.PORT ?? 8787), fetch: app.fetch });
+  // Listen on every interface: a container host routes public traffic in from outside the container.
+  const server = Bun.serve({ hostname: process.env.HOST ?? "0.0.0.0", port: Number(process.env.PORT ?? 8787), fetch: app.fetch });
   console.log(`ShipSafe API on http://localhost:${server.port} (Nebius ${nebiusConfigured() ? "configured" : "NOT configured: AI uses the built-in fallback"})`);
 }
