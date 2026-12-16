@@ -16,7 +16,7 @@ Built for **Merry Shipmas 2026**: Fetch.ai main challenge ("Get Your Agent Hired
 | HTTP API | ✅ Built and tested |
 | Nebius AI analyst | ✅ Built and tested with a fake model; ⏳ live inference not yet run (needs `NEBIUS_API_KEY`) |
 | Web app | ✅ Built, production build passes; ⏳ browser screenshots not yet captured |
-| Fetch.ai agent (ACP, Agentverse, ASI:One) | ✅ Built, 30 tests passing, registered on Agentverse (Almanac: active mailbox) and verified end to end through the mailbox; ⏳ not yet tried inside ASI:One itself |
+| Fetch.ai agent (ACP, Agentverse, ASI:One) | ✅ Built, 30 tests passing, registered on Agentverse (Almanac: active mailbox) and verified end to end through the mailbox; used inside ASI:One on 2026-12-16 (full scan flow, real report) |
 | Public deploy and GitHub repo | ⏳ Not done |
 
 ## The problem
@@ -169,7 +169,7 @@ The agent answers only while it and the backend are running. For judging, run bo
 
 ### Using ShipSafe through ASI:One
 
-Ask ASI:One: *"Find an agent that can check whether my website is secure"*, or search for the agent address above. Pick **ShipSafe Security Agent**, give your domain, reply **YES** to authorize, and read the results in the chat.
+Ask ASI:One: *"Find an agent that can check whether my website is secure"*, or search for the agent address above. Pick **ShipSafe Security Agent**, give your domain, reply **YES** to authorize, and read the results in the chat. Address every message to the agent (start it with `@agent1qt0…` or set the **To:** field to ShipSafe); a message addressed to ASI:One itself is answered by ASI:One's assistant and never reaches ShipSafe.
 
 ## Testing
 

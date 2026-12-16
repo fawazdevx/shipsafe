@@ -95,6 +95,14 @@ def detect_stack(text: str) -> str | None:
     return None
 
 
+MENTION_RE = re.compile(r"(?:^|(?<=\s))@[\w.-]+")
+
+
+def strip_mentions(text: str) -> str:
+    """Remove @handle / @agent1… mentions. An email address (no space before @) is left alone."""
+    return " ".join(MENTION_RE.sub(" ", text).split())
+
+
 def _norm(text: str) -> str:
     return " ".join(text.lower().split()).strip()
 
@@ -135,7 +143,8 @@ class Conversation:
         return False
 
     async def handle(self, text: str, state: dict[str, Any], send: Send) -> None:
-        t = text.strip()
+        # ASI:One forwards the user's @mention with the text ("@agent1q… YES"); mentions are addressing, not content.
+        t = strip_mentions(text)
         low = _norm(t)
         stack = detect_stack(t)
         if stack:

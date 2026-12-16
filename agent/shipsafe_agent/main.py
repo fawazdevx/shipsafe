@@ -75,6 +75,7 @@ def build_agent() -> Agent:
             return
         text = "\n".join(c.text for c in msg.content if isinstance(c, TextContent)).strip()
         starting = any(isinstance(c, StartSessionContent) for c in msg.content)
+        ctx.logger.info(f"chat from {sender[:16]}… ({len(text)} chars)")
         if not text and not starting:
             return
 

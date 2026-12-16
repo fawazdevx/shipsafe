@@ -145,6 +145,26 @@ async def test_yes_runs_real_scan_and_formats_report():
     assert state["report_id"] == REPORT["id"] and "pending" not in state and "scanning" not in state
 
 
+ADDR = "@agent1qt0tze9y0xd7ljt4lezzrvulju44nxt8llw8xlcsukk4wsx4q92rupwclpm"
+
+
+async def test_asi_one_mention_shape_authorizes():
+    # Exact shape ASI:One forwarded on 2026-12-16: the @mention travels with the text.
+    api = FakeApi()
+    state: dict = {}
+    convo = Conversation(api)
+    await run(convo, state, f"{ADDR} check example.com")
+    assert state["pending"]["host"] == "example.com"
+    await run(convo, state, f"{ADDR} YES")
+    assert ("start", "example.com") in api.calls
+
+
+async def test_mention_only_no_cancels_and_email_untouched():
+    from shipsafe_agent.conversation import strip_mentions
+    assert strip_mentions("@shipsafe-agent  no") == "no"
+    assert strip_mentions("mail admin@example.com") == "mail admin@example.com"
+
+
 async def test_no_cancels():
     api = FakeApi()
     state: dict = {}

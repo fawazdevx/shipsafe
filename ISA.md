@@ -1,7 +1,7 @@
 ---
 project: ShipSafe
 phase: climbing
-progress: 24/30
+progress: 25/30
 isa_format: lean
 principal_stated_goal: "Build and ship ShipSafe, a functional AI-powered website security assessment agent ... that can be hired and used directly through ASI:One." (full spec pasted 2026-12-15, Merry Shipmas 2026 · Fetch.ai Main Challenge + Nebius Power-Up)
 ---
@@ -58,7 +58,7 @@ A judge watches the agent actually connect to a real site, sees a real missing h
 - [x] ISC-21 Agent speaks AgentChatProtocol 0.3.0 (ChatMessage/ChatAcknowledgement) and acknowledges every message. Evidence: chat_probe 2026-12-16, acks=2 for 2 messages.
 - [x] ISC-22 Agent asks for explicit authorization before scanning and runs the real scanner after it. Evidence: pytest auth-flow tests; chat_probe got the prompt, then the real example.com report.
 - [x] ISC-23 Agent handles invalid domains, timeouts, backend down, AI down, duplicate requests. Evidence: `cd agent && uv run pytest -q` 30/30.
-- [ ] ISC-24 Agent registered on Agentverse and discoverable in ASI:One. Registered: Almanac shows `active` mailbox with the chat protocol (2026-12-16). Open: discovery inside ASI:One not yet checked.
+- [x] ISC-24 Agent registered on Agentverse and discoverable in ASI:One. Evidence: Almanac `active` mailbox with chat protocol; 2026-12-16 15:05 the principal ran the full flow inside ASI:One (@address → YES → real example.com report 60/D, id aa01f4d7…). Natural-language search ranking not tested.
 
 ### F6 Web app (`frontend/`)
 - [x] ISC-25 Landing page with the spec's headline, checks, how-it-works, agent section, FAQ; no invented stats, logos or testimonials.
@@ -99,4 +99,5 @@ A judge watches the agent actually connect to a real site, sees a real missing h
 - 2026-12-16 frontend: `bun run build` passes; `bun test tests` 12/12; served landing HTML has every ISC-25 section (curl grep).
 - acceptance: not run. Interceptor preflight exit 8 (no pinned test profile on this machine), so ISC-26/27 browser captures are owed.
 - 2026-12-16 agent: pytest 30/30; registered as mailbox agent `agent1qt0tze9y0xd7ljt4lezzrvulju44nxt8llw8xlcsukk4wsx4q92rupwclpm`; end-to-end chat through Agentverse returned the real example.com report.
+- 2026-12-16 miss: in ASI:One, "@agent1… YES" was re-prompted because the mention travels with the text. Fixed by stripping @-mentions; test `test_asi_one_mention_shape_authorizes` fails on the old code, passes on the fix (32/32). Probe re-run passed.
 - Blocked: ISC-20 (Nebius billing does not accept Nigeria; principal asking organizers), ISC-24 ASI:One discovery check, ISC-30 (principal deploys).
