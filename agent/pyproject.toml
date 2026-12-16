@@ -1,0 +1,21 @@
+[project]
+name = "shipsafe-agent"
+version = "1.0.0"
+description = "ShipSafe Security Agent: passive website security assessment over the Fetch.ai Agent Chat Protocol"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "uagents==0.24.2",
+    "httpx>=0.28",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.24"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.uv]
+package = false

@@ -6,3 +6,8 @@ node_modules/
 *.db
 *.db-*
 .DS_Store
+.venv/
+__pycache__/
+.pytest_cache/
+# uAgents local storage (holds chat state)
+agent/*_data.json

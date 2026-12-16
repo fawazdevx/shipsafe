@@ -1,7 +1,7 @@
 ---
 project: ShipSafe
 phase: climbing
-progress: 21/30
+progress: 24/30
 isa_format: lean
 principal_stated_goal: "Build and ship ShipSafe, a functional AI-powered website security assessment agent ... that can be hired and used directly through ASI:One." (full spec pasted 2026-12-15, Merry Shipmas 2026 · Fetch.ai Main Challenge + Nebius Power-Up)
 ---
@@ -55,10 +55,10 @@ A judge watches the agent actually connect to a real site, sees a real missing h
 - [ ] ISC-20 Live Nebius inference verified on the configured account. Falsifier: blocked until `NEBIUS_API_KEY` exists.
 
 ### F5 Fetch.ai agent
-- [ ] ISC-21 Agent speaks AgentChatProtocol 0.3.0 (ChatMessage/ChatAcknowledgement) and acknowledges every message.
-- [ ] ISC-22 Agent asks for explicit authorization before scanning and runs the real scanner after it.
-- [ ] ISC-23 Agent handles invalid domains, timeouts, backend down, AI down, duplicate requests.
-- [ ] ISC-24 Agent registered on Agentverse and discoverable in ASI:One. Falsifier: blocked on principal's account.
+- [x] ISC-21 Agent speaks AgentChatProtocol 0.3.0 (ChatMessage/ChatAcknowledgement) and acknowledges every message. Evidence: chat_probe 2026-12-16, acks=2 for 2 messages.
+- [x] ISC-22 Agent asks for explicit authorization before scanning and runs the real scanner after it. Evidence: pytest auth-flow tests; chat_probe got the prompt, then the real example.com report.
+- [x] ISC-23 Agent handles invalid domains, timeouts, backend down, AI down, duplicate requests. Evidence: `cd agent && uv run pytest -q` 30/30.
+- [ ] ISC-24 Agent registered on Agentverse and discoverable in ASI:One. Registered: Almanac shows `active` mailbox with the chat protocol (2026-12-16). Open: discovery inside ASI:One not yet checked.
 
 ### F6 Web app (`frontend/`)
 - [x] ISC-25 Landing page with the spec's headline, checks, how-it-works, agent section, FAQ; no invented stats, logos or testimonials.
@@ -80,7 +80,8 @@ A judge watches the agent actually connect to a real site, sees a real missing h
 |---|---|---|---|
 | 1-15,17-19 | integrity | 1 | `cd backend && bun test` |
 | 16,20 | build | 2 | `bun run backend/scripts/nebius-smoke.ts` (needs key) |
-| 21-23 | build | 2 | manual: agent run + ASI:One chat (blocked, see Decisions) |
+| 21-23 | integrity | 1 | `cd agent && uv run pytest -q` |
+| 21-22 | build | 2 | `cd agent && uv run python scripts/chat_probe.py <address>` (agent + backend running) |
 | 24 | build | 3 | manual: Agentverse profile URL |
 | 25-27 | build | 2 | Interceptor capture at 390/1440 |
 | 28-29 | integrity | 1 | `test -f README.md && test -f DEMO.md` |
@@ -89,6 +90,7 @@ A judge watches the agent actually connect to a real site, sees a real missing h
 ## Decisions
 - 2026-12-15 discuss skipped: the principal's spec says "make reasonable engineering decisions without repeatedly asking" (proceed override).
 - 2026-12-15 Backend in TypeScript/Bun, not Python: LifeOS hook refused new Python ("TypeScript for everything"); the constitution outranks the pasted spec. Fetch.ai's uAgents SDK is Python-only, so F5 is blocked until the principal grants a Python exemption for this project.
+- 2026-12-16 Python exemption granted by the principal ("go on the hook change"): the LifeOSHooks no-Python guard now also exempts folders listed in `LIFEOS/USER/CONFIG/python-allowed-paths.txt`; only `ShipSafe/agent/` is listed. Takes effect in the next session (the plugin loads once per session). F5 lives in `agent/` as a thin client of the existing API.
 - 2026-12-15 No shadcn/ui: hand-rolled Tailwind components keep the dependency list short (spec: no unnecessary dependencies).
 - 2026-12-15 Deploy and public repo held for the principal's yes (Permission Boundaries P6, P7).
 
@@ -96,4 +98,5 @@ A judge watches the agent actually connect to a real site, sees a real missing h
 - 2026-12-16 backend: `bun test` 111/111 pass, `bun check` clean. Live scans: example.com 60/D, github.com 96/A, vercel.com 90/A, expired.badssl.com capped at 40; localhost, 10.0.0.1, 169.254.169.254 refused before any request.
 - 2026-12-16 frontend: `bun run build` passes; `bun test tests` 12/12; served landing HTML has every ISC-25 section (curl grep).
 - acceptance: not run. Interceptor preflight exit 8 (no pinned test profile on this machine), so ISC-26/27 browser captures are owed.
-- Blocked: ISC-20 (NEBIUS_API_KEY), ISC-21..24 (Python exemption for uAgents, then Agentverse account), ISC-30 (principal's yes for deploy and public repo).
+- 2026-12-16 agent: pytest 30/30; registered as mailbox agent `agent1qt0tze9y0xd7ljt4lezzrvulju44nxt8llw8xlcsukk4wsx4q92rupwclpm`; end-to-end chat through Agentverse returned the real example.com report.
+- Blocked: ISC-20 (Nebius billing does not accept Nigeria; principal asking organizers), ISC-24 ASI:One discovery check, ISC-30 (principal deploys).

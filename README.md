@@ -16,7 +16,7 @@ Built for **Merry Shipmas 2026**: Fetch.ai main challenge ("Get Your Agent Hired
 | HTTP API | ✅ Built and tested |
 | Nebius AI analyst | ✅ Built and tested with a fake model; ⏳ live inference not yet run (needs `NEBIUS_API_KEY`) |
 | Web app | ✅ Built, production build passes; ⏳ browser screenshots not yet captured |
-| Fetch.ai agent (ACP, Agentverse, ASI:One) | ⏳ Not built yet (see [Fetch.ai agent](#fetchai-agent)) |
+| Fetch.ai agent (ACP, Agentverse, ASI:One) | ✅ Built, 30 tests passing, registered on Agentverse (Almanac: active mailbox) and verified end to end through the mailbox; ⏳ not yet tried inside ASI:One itself |
 | Public deploy and GitHub repo | ⏳ Not done |
 
 ## The problem
@@ -140,25 +140,43 @@ Limits: 5 scans/minute and 30/hour per client; 3 concurrent scans, 20 queued; th
 
 ## Fetch.ai agent
 
-**Not built yet.** The plan is a `ShipSafe Security Agent` on Fetch.ai uAgents that speaks the Agent Chat Protocol (`AgentChatProtocol` 0.3.0: `ChatMessage` / `ChatAcknowledgement`, verified against `uagents-core` 0.4.4), runs as a mailbox agent registered on Agentverse, and calls this API:
+`agent/` holds the **ShipSafe Security Agent**, a Fetch.ai uAgents (0.24.2) agent that speaks the Agent Chat Protocol (`AgentChatProtocol` 0.3.0: `ChatMessage` / `ChatAcknowledgement`) and receives messages through an Agentverse mailbox, so it needs no public URL. It never scans anything itself: it calls this API.
 
-1. Acknowledge every message.
-2. Find a domain in the message → ask for explicit authorization ("Reply YES to authorize the assessment of X").
-3. On YES → `POST /api/v1/scan`, tell the user it started, poll, then reply with score, coverage, counts, the top findings with evidence, prioritized fixes (Nebius) and the report link.
-4. Follow-up questions → `POST /api/v1/report/{id}/ask`.
-5. Errors (invalid domain, blocked address, timeout, API down, AI down, duplicate request) each get a plain reply.
+- **Address:** `agent1qt0tze9y0xd7ljt4lezzrvulju44nxt8llw8xlcsukk4wsx4q92rupwclpm`
+- **Almanac:** `active`, type `mailbox`, chat protocol published (checked 2026-12-16 at `https://agentverse.ai/v1/almanac/agents/<address>`)
+- **End to end:** a separate probe agent sent "Please check example.com" and "YES" through the Almanac and the Agentverse mailbox, and got back two acknowledgements, the authorization prompt, a start notice and the real example.com report (60/100, D) (2026-12-16, `agent/scripts/chat_probe.py`).
 
-It is blocked on one decision: uAgents is Python-only, and this workspace's tooling currently refuses new Python files. Once that is resolved, registration is `uagents_core.utils.registration.register_chat_agent` (needs `AGENTVERSE_API_KEY` and the agent seed) or the Agent Inspector "Connect" flow for a mailbox agent. The agent name and address will be listed here after registration.
+How it behaves:
 
-### Using ShipSafe through ASI:One (once published)
+1. Acknowledges every message.
+2. Finds a domain or URL in the message and asks for explicit authorization. Nothing is scanned until the user replies **YES**; a pending authorization expires after 10 minutes. IP addresses are refused.
+3. On YES it calls `POST /api/v1/scan` with `authorized: true`, sends a start notice, polls, then replies with score, coverage, issue counts, the top five issues with their evidence, the fix plan and config for the stack the user mentioned (Next.js, React, Node, Express, NestJS, FastAPI, nginx, Vercel), and the report link.
+4. Follow-up questions go to `POST /api/v1/report/{id}/ask`.
+5. Invalid domains, private addresses, DNS failures, timeouts, rate limits, a busy or unreachable API, AI unavailability and duplicate message deliveries each get a plain reply. A timeout never reports a result. When the AI analyst is unavailable, the reply says so and shows the scanner's deterministic fixes.
 
-Ask ASI:One: *"Find an agent that can check whether my website is secure."* Pick **ShipSafe Security Agent**, give your domain, reply **YES** to authorize, and read the results in the chat.
+Run it (the backend must be running and reachable at `SHIPSAFE_API_URL`):
+
+```bash
+cd agent
+cp .env.example .env              # set AGENT_SEED_PHRASE (openssl rand -hex 32) and AGENTVERSE_API_KEY
+uv sync
+uv run python -m shipsafe_agent.main      # starts the agent
+uv run python -m shipsafe_agent.connect   # once: registers the mailbox on Agentverse
+uv run pytest -q                          # 30 tests: authorization flow, errors, parsing, formatting
+```
+
+The agent answers only while it and the backend are running. For judging, run both on an always-on host.
+
+### Using ShipSafe through ASI:One
+
+Ask ASI:One: *"Find an agent that can check whether my website is secure"*, or search for the agent address above. Pick **ShipSafe Security Agent**, give your domain, reply **YES** to authorize, and read the results in the chat.
 
 ## Testing
 
 ```bash
 cd backend && bun test      # scanner, SSRF, scoring, analyst, API (111 tests)
 cd frontend && bun test tests   # client validation (12 tests)
+cd agent && uv run pytest -q    # agent conversation (30 tests)
 cd frontend && bun run build
 ```
 
