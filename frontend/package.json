@@ -21,7 +21,6 @@
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   },
-  "packageManager": "bun@1.4.5",
   "ignoreScripts": [
     "sharp",
     "unrs-resolver"

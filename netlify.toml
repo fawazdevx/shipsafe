@@ -1,0 +1,25 @@
+# Netlify hosts the web app only (frontend/). The API and the Fetch.ai agent need an always-on host: see DEPLOY.md.
+[build]
+  base = "frontend"
+  command = "bun install --frozen-lockfile && bun run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  # Set NEXT_PUBLIC_API_URL in the Netlify UI (Site configuration → Environment variables) to your backend's
+  # public https URL. It is baked into the build, so redeploy after changing it.
+
+# ShipSafe's own site should pass ShipSafe's checks.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    # 'unsafe-inline' for scripts is needed by Next.js's inline bootstrap and the theme script on prerendered pages.
+    # connect-src allows the scan API, which lives on another https origin.
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
+    Cross-Origin-Opener-Policy = "same-origin"
+    Cross-Origin-Resource-Policy = "same-origin"

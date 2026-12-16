@@ -17,7 +17,7 @@ Built for **Merry Shipmas 2026**: Fetch.ai main challenge ("Get Your Agent Hired
 | Nebius AI analyst | ✅ Built and tested with a fake model; ⏳ live inference not yet run (needs `NEBIUS_API_KEY`) |
 | Web app | ✅ Built, production build passes; ⏳ browser screenshots not yet captured |
 | Fetch.ai agent (ACP, Agentverse, ASI:One) | ✅ Built, 30 tests passing, registered on Agentverse (Almanac: active mailbox) and verified end to end through the mailbox; used inside ASI:One on 2026-12-16 (full scan flow, real report) |
-| Public deploy and GitHub repo | ⏳ Not done |
+| Public deploy | ⏳ Ready, not yet deployed: Netlify for the web app, one container for API + agent ([DEPLOY.md](DEPLOY.md)) |
 
 ## The problem
 
