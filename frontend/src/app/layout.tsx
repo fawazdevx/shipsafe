@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { ShieldCheck } from "lucide-react";
 import ThemeToggle, { THEME_SCRIPT } from "@/components/ThemeToggle";
 import "./globals.css";
@@ -15,11 +16,13 @@ export const metadata: Metadata = {
     "Scan your website for security configuration weaknesses and get practical fixes from ShipSafe's security agent.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Per-request nonce from src/proxy.ts; the CSP allows only scripts that carry it.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="en" data-theme="dark" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} ${serif.variable} h-full antialiased`}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col font-sans">
         <header className="sticky top-0 z-30 border-b border-line/80 bg-paper/85 backdrop-blur">

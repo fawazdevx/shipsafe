@@ -51,5 +51,5 @@ Set `CORS_ORIGIN` and `SHIPSAFE_WEB_URL` on the container to the Netlify URL, th
 ## 4. Verify
 
 - Open the Netlify site, scan a domain you own, and confirm the report loads.
-- Scan the Netlify site itself with ShipSafe: `netlify.toml` sends HSTS, CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, COOP and CORP. One known warning: the CSP allows `'unsafe-inline'` scripts, which Next.js needs for its inline bootstrap on prerendered pages.
+- Scan the Netlify site itself with ShipSafe. The app sends HSTS, a nonce-based CSP (no `'unsafe-inline'` scripts), X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, COOP, CORP and `/.well-known/security.txt`, and hides `X-Powered-By`.
 - In ASI:One, send `@agent1qt0tze9y0xd7ljt4lezzrvulju44nxt8llw8xlcsukk4wsx4q92rupwclpm check example.com`, then the same mention with `YES`. The report link in the reply should point to the Netlify site.

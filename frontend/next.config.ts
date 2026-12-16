@@ -1,9 +1,24 @@
 import type { NextConfig } from "next";
 
+// Security headers on every response, static files included. The Content-Security-Policy is set per request
+// in src/proxy.ts, because it carries a fresh nonce.
+const SECURITY_HEADERS = [
+  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+];
+
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Don't advertise the framework (X-Powered-By: Next.js).
+  poweredByHeader: false,
+  // Nonce-based CSP needs every page rendered per request, so prerendered shells (Cache Components / PPR) are off.
+  async headers() {
+    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+  },
   turbopack: {
     rules: {
       "*.css": {

@@ -13,17 +13,5 @@
 [[plugins]]
   package = "@netlify/plugin-nextjs"
 
-# ShipSafe's own site should pass ShipSafe's checks.
-[[headers]]
-  for = "/*"
-  [headers.values]
-    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
-    # 'unsafe-inline' for scripts is needed by Next.js's inline bootstrap and the theme script on prerendered pages.
-    # connect-src allows the scan API, which lives on another https origin.
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
-    X-Content-Type-Options = "nosniff"
-    X-Frame-Options = "DENY"
-    Referrer-Policy = "strict-origin-when-cross-origin"
-    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
-    Cross-Origin-Opener-Policy = "same-origin"
-    Cross-Origin-Resource-Policy = "same-origin"
+# Security headers and the CSP are set by the app itself (frontend/next.config.ts and frontend/src/proxy.ts),
+# so every page carries them. They are not repeated here: duplicate headers can make browsers ignore them.
