@@ -1,0 +1,22 @@
+import { describe, expect, test } from "bun:test";
+import { checkUrl, STACKS, CATEGORY_LABELS } from "../src/lib/api";
+
+describe("client URL validation", () => {
+  test.each(["example.com", "https://example.com/path", "http://sub.example.co.uk", "example.com:443"])("accepts %s", (u) =>
+    expect(checkUrl(u)).toBeNull(),
+  );
+  test.each([
+    ["", /Enter/],
+    ["ftp://example.com", /http and https/],
+    ["example.com:8080", /standard ports/],
+    ["localhost", /public domain/],
+    ["10.0.0.1", /public domain/],
+    ["http://[::1]/", /public domain/],
+    ["not a url", /doesn't look/],
+  ])("rejects %p", (u, msg) => expect(checkUrl(u)).toMatch(msg));
+});
+
+test("every supported stack and category has a label", () => {
+  expect(STACKS.map((s) => s.id)).toEqual(["nextjs", "react", "node", "express", "nestjs", "fastapi", "nginx", "vercel"]);
+  expect(Object.keys(CATEGORY_LABELS)).toHaveLength(7);
+});

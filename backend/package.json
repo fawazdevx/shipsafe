@@ -1,0 +1,20 @@
+{
+  "name": "shipsafe-backend",
+  "module": "src/server.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "bun --watch src/server.ts",
+    "start": "bun src/server.ts",
+    "test": "bun test",
+    "typecheck": "bun check",
+    "scan": "bun scripts/scan.ts",
+    "nebius:smoke": "bun scripts/nebius-smoke.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  }
+}

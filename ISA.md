@@ -1,0 +1,99 @@
+---
+project: ShipSafe
+phase: climbing
+progress: 21/30
+isa_format: lean
+principal_stated_goal: "Build and ship ShipSafe, a functional AI-powered website security assessment agent ... that can be hired and used directly through ASI:One." (full spec pasted 2026-12-15, Merry Shipmas 2026 · Fetch.ai Main Challenge + Nebius Power-Up)
+---
+
+# ShipSafe — ISA
+
+## Ideal State
+
+**L3.** A developer hires ShipSafe inside ASI:One, names a site they own, confirms they are authorized, and gets back a real, evidence-backed configuration assessment with fixes for their stack, in one conversation.
+
+**L2.** Ship a passive website security assessment that a developer can trust and act on in minutes.
+- Every finding comes from a deterministic check with the evidence it saw; the AI explains, never decides.
+- The scanner cannot be turned against internal networks (SSRF-safe by construction: validate, pin, re-validate every hop).
+- The same engine runs from ASI:One (Fetch.ai agent, Agent Chat Protocol) and from the web app.
+- Nebius Token Factory's open model ranks and explains real findings; when it is missing or fails, the report still stands.
+
+**L1.** See the pasted master spec (sections 1–16). Euphoric surprise: the founder pastes a domain into ASI:One and, a few seconds later, gets a short, correct, prioritized list with copy-paste config for the stack they actually run.
+
+## Vision
+
+A judge watches the agent actually connect to a real site, sees a real missing header with its real response evidence, and sees a Next.js snippet that fixes it.
+
+## Criteria
+
+### F1 Scanner engine (`backend/src/scanner/`)
+- [x] ISC-1 Only http/https URLs on ports 80/443 with a DNS hostname are accepted; userinfo, IP-literal private hosts, localhost and bad ports are rejected. Falsifier: `bun test target` case passes an unsafe URL.
+- [x] ISC-2 Every resolved address is checked; any private, loopback, link-local, CGNAT, multicast, reserved or metadata address rejects the target. Falsifier: resolver stub returning 169.254.169.254 / 10.0.0.1 / ::1 / ::ffff:127.0.0.1 is accepted.
+- [x] ISC-3 Connections go to the validated IP (pinned) with the original hostname for SNI and Host, so a second DNS answer cannot redirect the connection (rebinding). Falsifier: test where resolver answers public then private shows a connection to the private IP.
+- [x] ISC-4 Every redirect hop is re-validated and depth is capped at 5. Falsifier: a mocked redirect to an internal host is followed.
+- [x] ISC-5 Connect/response timeouts and a response size cap are enforced. Falsifier: slow / huge local fixture is not cut off.
+- [x] ISC-6 Checks exist for HTTPS availability, HTTP→HTTPS redirect, downgrade redirects, TLS chain validity, expiry, hostname match, protocol version, issuer, 4 core headers (HSTS, CSP, XCTO, XFO), 4 policy headers (Referrer, Permissions, COOP, CORP), cookie Secure/HttpOnly/SameSite/lifetime, Server/X-Powered-By disclosure, redirect chain length/loops/cross-origin. Falsifier: fixture-driven unit test per check.
+- [x] ISC-7 Missing and misconfigured headers produce different findings. Falsifier: test with `X-Content-Type-Options: sniff` reports "missing".
+- [x] ISC-8 Cookie values never appear in any finding, report or log. Falsifier: test asserts the secret cookie value is absent from the serialized report.
+- [x] ISC-9 Every finding carries id, category, title, severity, status, description, evidence, impact, recommendation, remediation, confidence. Falsifier: schema test.
+
+### F2 Scoring and report
+- [x] ISC-10 Score is deterministic from findings with documented weights (https 15, tls 20, headers 25, cookies 15, disclosure 10, policies 10, redirects 5). Falsifier: same findings, different score.
+- [x] ISC-11 Not-assessed checks never count as passed; coverage is reported and a report under 60% coverage gets grade "Incomplete". Falsifier: test.
+- [x] ISC-12 Any failed critical check caps the score at 40. Falsifier: test.
+
+### F3 API (`backend/src/server.ts`)
+- [x] ISC-13 POST /api/v1/scan refuses without `authorized: true`. Falsifier: test.
+- [x] ISC-14 GET /api/v1/scan/{id}, GET /api/v1/report/{id}, GET /api/v1/health work. Falsifier: test.
+- [x] ISC-15 Per-client rate limit, global concurrency cap and duplicate-target reuse within 60 s. Falsifier: test.
+
+### F4 Nebius analyst
+- [ ] ISC-16 Uses OpenAI-compatible Token Factory at `https://api.tokenfactory.nebius.com/v1` with `NEBIUS_API_KEY`/`NEBIUS_MODEL`. Falsifier: grep + live call (needs key).
+- [x] ISC-17 Model output referencing finding ids not in the report is dropped; model never changes status/severity. Falsifier: test with a fake client returning an invented id.
+- [x] ISC-18 Missing key, network failure or invalid JSON returns a labelled deterministic fallback. Falsifier: test.
+- [x] ISC-19 Website-supplied text is passed as quoted data under an instruction that it is untrusted. Falsifier: prompt test.
+- [ ] ISC-20 Live Nebius inference verified on the configured account. Falsifier: blocked until `NEBIUS_API_KEY` exists.
+
+### F5 Fetch.ai agent
+- [ ] ISC-21 Agent speaks AgentChatProtocol 0.3.0 (ChatMessage/ChatAcknowledgement) and acknowledges every message.
+- [ ] ISC-22 Agent asks for explicit authorization before scanning and runs the real scanner after it.
+- [ ] ISC-23 Agent handles invalid domains, timeouts, backend down, AI down, duplicate requests.
+- [ ] ISC-24 Agent registered on Agentverse and discoverable in ASI:One. Falsifier: blocked on principal's account.
+
+### F6 Web app (`frontend/`)
+- [x] ISC-25 Landing page with the spec's headline, checks, how-it-works, agent section, FAQ; no invented stats, logos or testimonials.
+- [ ] ISC-26 Scanner flow: URL → authorization checkbox → progress → real report with score, counts, categories, severity filter, evidence, copyable remediation, AI analyst Q&A.
+- [ ] ISC-27 Usable at 390 px and 1440 px widths. Falsifier: browser capture.
+
+### F7 Ship
+- [x] ISC-28 README covers architecture, checks, scoring, env vars, running, agent publishing, ASI:One usage, limitations, tests.
+- [x] ISC-29 Demo script (3–5 min) exists.
+- [ ] ISC-30 Public HTTPS deploy + public GitHub repo. Falsifier: blocked on principal's go-ahead (P6/P7).
+
+## Anti-criteria
+- [x] ANTI-1 No intrusive testing: no payload injection, brute force, port scanning beyond 80/443, or more than a handful of GETs per scan.
+- [x] ANTI-2 AI never decides pass/fail and never claims a scan ran when it failed.
+- [x] ANTI-3 No secrets in the repo (`.env` git-ignored; `.env.example` only).
+
+## Test Strategy
+| ISC | lane | stage | probe |
+|---|---|---|---|
+| 1-15,17-19 | integrity | 1 | `cd backend && bun test` |
+| 16,20 | build | 2 | `bun run backend/scripts/nebius-smoke.ts` (needs key) |
+| 21-23 | build | 2 | manual: agent run + ASI:One chat (blocked, see Decisions) |
+| 24 | build | 3 | manual: Agentverse profile URL |
+| 25-27 | build | 2 | Interceptor capture at 390/1440 |
+| 28-29 | integrity | 1 | `test -f README.md && test -f DEMO.md` |
+| 30 | build | 3 | manual: live URL |
+
+## Decisions
+- 2026-12-15 discuss skipped: the principal's spec says "make reasonable engineering decisions without repeatedly asking" (proceed override).
+- 2026-12-15 Backend in TypeScript/Bun, not Python: LifeOS hook refused new Python ("TypeScript for everything"); the constitution outranks the pasted spec. Fetch.ai's uAgents SDK is Python-only, so F5 is blocked until the principal grants a Python exemption for this project.
+- 2026-12-15 No shadcn/ui: hand-rolled Tailwind components keep the dependency list short (spec: no unnecessary dependencies).
+- 2026-12-15 Deploy and public repo held for the principal's yes (Permission Boundaries P6, P7).
+
+## Status
+- 2026-12-16 backend: `bun test` 111/111 pass, `bun check` clean. Live scans: example.com 60/D, github.com 96/A, vercel.com 90/A, expired.badssl.com capped at 40; localhost, 10.0.0.1, 169.254.169.254 refused before any request.
+- 2026-12-16 frontend: `bun run build` passes; `bun test tests` 12/12; served landing HTML has every ISC-25 section (curl grep).
+- acceptance: not run. Interceptor preflight exit 8 (no pinned test profile on this machine), so ISC-26/27 browser captures are owed.
+- Blocked: ISC-20 (NEBIUS_API_KEY), ISC-21..24 (Python exemption for uAgents, then Agentverse account), ISC-30 (principal's yes for deploy and public repo).
