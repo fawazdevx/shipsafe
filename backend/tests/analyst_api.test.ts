@@ -240,3 +240,11 @@ describe("API", () => {
     expect((await call("/api/v1/scan", { method: "POST", body: "{nope" })).status).toBe(400);
   });
 });
+
+import { normalizeOrigin } from "../src/server";
+
+describe("normalizeOrigin", () => {
+  test("bare host gets https and matches the browser Origin", () => expect(normalizeOrigin("ship-safe.netlify.app")).toBe("https://ship-safe.netlify.app"));
+  test("trailing slash and path are dropped", () => expect(normalizeOrigin("https://ship-safe.netlify.app/")).toBe("https://ship-safe.netlify.app"));
+  test("unset stays *", () => expect(normalizeOrigin(undefined)).toBe("*"));
+});

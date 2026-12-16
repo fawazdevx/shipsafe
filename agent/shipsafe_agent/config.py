@@ -27,6 +27,14 @@ def load_dotenv(path: Path = AGENT_DIR / ".env") -> None:
             os.environ[key] = value
 
 
+def with_scheme(raw: str) -> str:
+    """A bare host (ship-safe.netlify.app) gets https://, so report links in replies are clickable."""
+    v = raw.strip().rstrip("/")
+    if not v or v.lower().startswith(("http://", "https://")):
+        return v
+    return f"https://{v}"
+
+
 @dataclass(frozen=True)
 class Settings:
     seed: str
@@ -48,7 +56,7 @@ def settings() -> Settings:
         seed=os.environ.get("AGENT_SEED_PHRASE", ""),
         agentverse_api_key=os.environ.get("AGENTVERSE_API_KEY", ""),
         api_url=os.environ.get("SHIPSAFE_API_URL", "http://localhost:8787").rstrip("/"),
-        web_url=os.environ.get("SHIPSAFE_WEB_URL", "").rstrip("/"),
+        web_url=with_scheme(os.environ.get("SHIPSAFE_WEB_URL", "")),
         port=int(os.environ.get("AGENT_PORT", "8001")),
         name=os.environ.get("AGENT_NAME", "ShipSafe Security Agent"),
         handle=os.environ.get("AGENT_HANDLE") or None,

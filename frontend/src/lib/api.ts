@@ -1,6 +1,17 @@
 // Client for the ShipSafe API. Types mirror backend/src/scanner/types.ts.
 
-export const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8787").replace(/\/$/, "");
+/**
+ * The API origin. A value without a scheme ("api.example.com") would be fetched as a path on this site,
+ * so it gets https:// added; localhost gets http://. An empty value falls back to the local API.
+ */
+export function apiBase(raw: string | undefined): string {
+  const v = (raw ?? "").trim().replace(/\/+$/, "");
+  if (!v) return "http://localhost:8787";
+  if (/^https?:\/\//i.test(v)) return v;
+  return /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(v) ? `http://${v}` : `https://${v}`;
+}
+
+export const API_BASE = apiBase(process.env.NEXT_PUBLIC_API_URL);
 
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
 export type Status = "pass" | "fail" | "warning" | "not_assessed" | "not_applicable";

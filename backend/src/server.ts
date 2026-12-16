@@ -14,10 +14,22 @@ export interface AppOptions extends ServiceOptions {
 
 const MAX_BODY = 16 * 1024;
 
+/** An origin as browsers send it: scheme://host[:port], no path or trailing slash. A bare host gets https://. */
+export function normalizeOrigin(raw: string | undefined): string {
+  const v = (raw ?? "").trim().replace(/\/+$/, "");
+  if (!v || v === "*") return "*";
+  const withScheme = /^https?:\/\//i.test(v) ? v : `https://${v}`;
+  try {
+    return new URL(withScheme).origin;
+  } catch {
+    return withScheme;
+  }
+}
+
 export function createApp(opts: AppOptions = {}) {
   const service = new ScanService(opts);
   const cors = {
-    "Access-Control-Allow-Origin": opts.corsOrigin ?? process.env.CORS_ORIGIN ?? "*",
+    "Access-Control-Allow-Origin": normalizeOrigin(opts.corsOrigin ?? process.env.CORS_ORIGIN),
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400",

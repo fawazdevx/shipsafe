@@ -20,3 +20,17 @@ test("every supported stack and category has a label", () => {
   expect(STACKS.map((s) => s.id)).toEqual(["nextjs", "react", "node", "express", "nestjs", "fastapi", "nginx", "vercel"]);
   expect(Object.keys(CATEGORY_LABELS)).toHaveLength(7);
 });
+
+import { apiBase } from "../src/lib/api";
+
+describe("apiBase", () => {
+  // 2026-12-16: Netlify was built with NEXT_PUBLIC_API_URL set to a bare Railway domain; scans 404'd on the Netlify site.
+  test("adds https to a bare domain", () =>
+    expect(apiBase("shipsafe-production-8121909a.up.railway.app")).toBe("https://shipsafe-production-8121909a.up.railway.app"));
+  test("keeps an explicit scheme and drops trailing slashes", () => expect(apiBase("https://api.example.com//")).toBe("https://api.example.com"));
+  test("localhost gets http", () => expect(apiBase("localhost:8787")).toBe("http://localhost:8787"));
+  test("empty falls back to the local API", () => {
+    expect(apiBase(undefined)).toBe("http://localhost:8787");
+    expect(apiBase("  ")).toBe("http://localhost:8787");
+  });
+});

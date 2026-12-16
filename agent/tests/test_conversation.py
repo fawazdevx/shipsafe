@@ -279,6 +279,13 @@ async def test_nebius_answer_not_labelled_fallback():
     assert out == ["Add HSTS."]
 
 
+def test_web_url_gets_scheme():
+    from shipsafe_agent.config import with_scheme
+    assert with_scheme("ship-safe.netlify.app/") == "https://ship-safe.netlify.app"
+    assert with_scheme("https://x.example") == "https://x.example"
+    assert with_scheme("") == ""
+
+
 async def test_greeting_gives_intro():
     out = await run(Conversation(FakeApi()), {}, "hi")
     assert "ShipSafe" in out[0]
