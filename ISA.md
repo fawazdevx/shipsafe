@@ -64,7 +64,7 @@ A judge watches the agent actually connect to a real site, sees a real missing h
 - [x] ISC-25 Landing page with the spec's headline, checks, how-it-works, agent section, FAQ; no invented stats, logos or testimonials.
 - [ ] ISC-26 Scanner flow: URL → authorization checkbox → progress → real report with score, counts, categories, severity filter, evidence, copyable remediation, AI analyst Q&A.
 - [ ] ISC-27 Usable at 390 px and 1440 px widths. Falsifier: browser capture.
-- [x] ISC-31 Every text/background pair in the theme meets WCAG AA (4.5:1 body text). Evidence: `bun frontend/scripts/contrast.ts` all pass.
+- [x] ISC-31 Every text/background pair in the theme meets WCAG AA (4.5:1 body text). Evidence: `bun frontend/scripts/contrast.ts` 68/68 pass (dark and light).
 - [x] ISC-32 The hero animation shows only data from a real report (example.com, 2026-12-16), opens on a readable result frame, pauses offscreen, has pause/replay, and renders a still under reduced motion. Evidence: code (`ScanFilm.tsx`), SSR HTML contains the result frame; browser playback not yet captured.
 
 ### F7 Ship
@@ -96,6 +96,7 @@ A judge watches the agent actually connect to a real site, sees a real missing h
 - 2026-12-15 Backend in TypeScript/Bun, not Python: LifeOS hook refused new Python ("TypeScript for everything"); the constitution outranks the pasted spec. Fetch.ai's uAgents SDK is Python-only, so F5 is blocked until the principal grants a Python exemption for this project.
 - 2026-12-16 Python exemption granted by the principal ("go on the hook change"): the LifeOSHooks no-Python guard now also exempts folders listed in `LIFEOS/USER/CONFIG/python-allowed-paths.txt`; only `ShipSafe/agent/` is listed. Takes effect in the next session (the plugin loads once per session). F5 lives in `agent/` as a thin client of the existing API.
 - 2026-12-16 Theme switched from dark violet/cyan to the showcase-motion skill palette at the principal's request ("use this skill … to plan and improve the overall ui").
+- 2026-12-16 Dark theme by default (principal: "give it a dark theme by default"), light via a header toggle saved in localStorage; colours are theme variables in globals.css and `bun frontend/scripts/contrast.ts` reads them and checks 34 pairs in both themes.
 - 2026-12-15 No shadcn/ui: hand-rolled Tailwind components keep the dependency list short (spec: no unnecessary dependencies).
 - 2026-12-15 Deploy and public repo held for the principal's yes (Permission Boundaries P6, P7).
 

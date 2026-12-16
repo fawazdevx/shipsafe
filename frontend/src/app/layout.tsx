@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
+import ThemeToggle, { THEME_SCRIPT } from "@/components/ThemeToggle";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -16,7 +17,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${serif.variable} h-full antialiased`}>
+    <html lang="en" data-theme="dark" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} ${serif.variable} h-full antialiased`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col font-sans">
         <header className="sticky top-0 z-30 border-b border-line/80 bg-paper/85 backdrop-blur">
           <nav className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
@@ -30,7 +34,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/#checks" className="hidden rounded-md px-3 py-1.5 hover:text-ink sm:block">Checks</Link>
               <Link href="/#agent" className="hidden rounded-md px-3 py-1.5 hover:text-ink sm:block">AI Agent</Link>
               <Link href="/#faq" className="hidden rounded-md px-3 py-1.5 hover:text-ink sm:block">FAQ</Link>
-              <Link href="/#scan" className="ml-2 rounded-full bg-ink px-4 py-1.5 font-medium text-paper transition hover:bg-ink-2">Scan a site</Link>
+              <ThemeToggle />
+              <Link href="/#scan" className="ml-1 rounded-full bg-ink px-4 py-1.5 font-medium text-paper transition hover:bg-ink-2">Scan a site</Link>
             </div>
           </nav>
         </header>

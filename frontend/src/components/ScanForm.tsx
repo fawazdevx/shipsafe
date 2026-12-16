@@ -30,7 +30,7 @@ export default function ScanForm() {
 
   return (
     <form onSubmit={submit} className="w-full" noValidate>
-      <div className="flex flex-col gap-2 rounded-2xl border border-line-2 bg-panel p-2 shadow-[0_20px_50px_-30px_rgba(14,42,35,0.35)] sm:flex-row">
+      <div className="flex flex-col gap-2 rounded-2xl border border-line-2 bg-panel p-2 shadow-film sm:flex-row">
         <label htmlFor="target" className="sr-only">Website address</label>
         <div className="flex flex-1 items-center gap-2 px-3">
           <Lock className="h-4 w-4 shrink-0 text-dim" aria-hidden />
@@ -69,11 +69,11 @@ export default function ScanForm() {
             setAuthorized(e.target.checked);
             setError(null);
           }}
-          className="mt-0.5 h-4 w-4 shrink-0 accent-[#0e2a23]"
+          className="mt-0.5 h-4 w-4 shrink-0 accent-ink"
         />
         <span>I own this website or am authorized to assess it. ShipSafe sends a few ordinary, non-invasive requests.</span>
       </label>
-      <p id="scan-error" role="alert" className="mt-2 min-h-5 text-sm text-rose-700">
+      <p id="scan-error" role="alert" className="mt-2 min-h-5 text-sm text-danger">
         {error}
       </p>
     </form>

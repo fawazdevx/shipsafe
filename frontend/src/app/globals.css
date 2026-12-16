@@ -1,42 +1,146 @@
 @import "tailwindcss";
 
-/* Showcase palette: light cream, deep green ink, coral, mint and sky. */
+/*
+ * Showcase palette (deep green, cream, coral, mint, sky). Dark is the default; [data-theme="light"] switches.
+ * Every value here is mirrored in scripts/contrast.ts, which checks each text/background pair in both themes.
+ */
+:root,
+[data-theme="dark"] {
+  --c-paper: #0a1a16;
+  --c-panel: #10241e;
+  --c-panel-2: #15302a;
+  --c-line: #21413a;
+  --c-line-2: #2d554b;
+  --c-ink: #f3eee3;
+  --c-ink-2: #ffffff;
+  --c-muted: #bccbc4;
+  --c-dim: #94a8a0;
+  --c-coral: #ff8f73;
+  --c-coral-soft: #3a1e18;
+  --c-mint: #163a2f;
+  --c-mint-ink: #8fe0bd;
+  --c-sky: #142f3c;
+  --c-sky-ink: #9fd0ea;
+  --c-code: #06120f;
+  --c-code-fg: #f3eee3;
+  --c-code-accent: #a8ebcc;
+  --c-band: #123128;
+  --c-band-fg: #f3eee3;
+  --c-band-accent: #a8ebcc;
+  --c-danger: #fda4af;
+  --c-danger-bg: #3a1219;
+  --c-danger-line: #7f1d2d;
+  --c-warn: #fcd34d;
+  --c-warn-bg: #33270d;
+  --c-warn-line: #78590f;
+  --grade-a: #8fe0bd;
+  --grade-b: #c5e17a;
+  --grade-c: #fcd34d;
+  --grade-d: #ff8f73;
+  --grade-f: #fda4af;
+  --grade-none: #94a8a0;
+  --glow-1: rgba(143, 224, 189, 0.1);
+  --glow-2: rgba(159, 208, 234, 0.08);
+  --shadow: rgba(0, 0, 0, 0.55);
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --c-paper: #fbf7ef;
+  --c-panel: #ffffff;
+  --c-panel-2: #f4efe4;
+  --c-line: #e7e0d1;
+  --c-line-2: #d6ccb7;
+  --c-ink: #0e2a23;
+  --c-ink-2: #1b4337;
+  --c-muted: #3c5850;
+  --c-dim: #5b6f68;
+  --c-coral: #ad3922;
+  --c-coral-soft: #ffe4dc;
+  --c-mint: #d3f0e2;
+  --c-mint-ink: #1d6f4d;
+  --c-sky: #d7ebf6;
+  --c-sky-ink: #1d5f80;
+  --c-code: #0e2a23;
+  --c-code-fg: #fbf7ef;
+  --c-code-accent: #d3f0e2;
+  --c-band: #0e2a23;
+  --c-band-fg: #fbf7ef;
+  --c-band-accent: #d3f0e2;
+  --c-danger: #be123c;
+  --c-danger-bg: #fff1f2;
+  --c-danger-line: #fecdd3;
+  --c-warn: #92400e;
+  --c-warn-bg: #fef3c7;
+  --c-warn-line: #fcd34d;
+  --grade-a: #1d6f4d;
+  --grade-b: #3f6212;
+  --grade-c: #92400e;
+  --grade-d: #ad3922;
+  --grade-f: #be123c;
+  --grade-none: #5b6f68;
+  --glow-1: rgba(211, 240, 226, 0.9);
+  --glow-2: rgba(215, 235, 246, 0.85);
+  --shadow: rgba(14, 42, 35, 0.35);
+  color-scheme: light;
+}
+
 @theme inline {
-  --color-paper: #fbf7ef;
-  --color-panel: #ffffff;
-  --color-panel-2: #f4efe4;
-  --color-line: #e7e0d1;
-  --color-line-2: #d6ccb7;
-  --color-ink: #0e2a23;
-  --color-ink-2: #1b4337;
-  --color-muted: #3c5850;
-  --color-dim: #5b6f68;
-  --color-coral: #ad3922;
+  --color-paper: var(--c-paper);
+  --color-panel: var(--c-panel);
+  --color-panel-2: var(--c-panel-2);
+  --color-line: var(--c-line);
+  --color-line-2: var(--c-line-2);
+  --color-ink: var(--c-ink);
+  --color-ink-2: var(--c-ink-2);
+  --color-muted: var(--c-muted);
+  --color-dim: var(--c-dim);
+  --color-coral: var(--c-coral);
   --color-coral-bright: #ff7a5c;
-  --color-coral-soft: #ffe4dc;
-  --color-mint: #d3f0e2;
-  --color-mint-ink: #1d6f4d;
-  --color-sky: #d7ebf6;
-  --color-sky-ink: #1d5f80;
+  --color-coral-soft: var(--c-coral-soft);
+  --color-mint: var(--c-mint);
+  --color-mint-ink: var(--c-mint-ink);
+  --color-sky: var(--c-sky);
+  --color-sky-ink: var(--c-sky-ink);
+  --color-code: var(--c-code);
+  --color-code-fg: var(--c-code-fg);
+  --color-code-accent: var(--c-code-accent);
+  --color-band: var(--c-band);
+  --color-band-fg: var(--c-band-fg);
+  --color-band-accent: var(--c-band-accent);
+  --color-danger: var(--c-danger);
+  --color-danger-bg: var(--c-danger-bg);
+  --color-danger-line: var(--c-danger-line);
+  --color-warn: var(--c-warn);
+  --color-warn-bg: var(--c-warn-bg);
+  --color-warn-line: var(--c-warn-line);
+  /* Same in both themes: text on the bright coral, and the light chat bubbles on the agent band. */
+  --color-on-accent: #0e2a23;
+  --color-bubble: #fbf7ef;
+  --color-bubble-fg: #0e2a23;
+  --color-bubble-label: #1d6f4d;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-serif: var(--font-serif-italic);
 }
 
 html {
-  color-scheme: light;
   scroll-behavior: smooth;
 }
 
 body {
-  background: var(--color-paper);
-  color: var(--color-ink);
+  background: var(--c-paper);
+  color: var(--c-ink);
 }
 
 .bg-grid {
   background-image:
-    radial-gradient(50rem 26rem at 12% -8%, rgba(211, 240, 226, 0.9), transparent 70%),
-    radial-gradient(40rem 22rem at 92% 4%, rgba(215, 235, 246, 0.85), transparent 70%);
+    radial-gradient(50rem 26rem at 12% -8%, var(--glow-1), transparent 70%),
+    radial-gradient(40rem 22rem at 92% 4%, var(--glow-2), transparent 70%);
+}
+
+.shadow-film {
+  box-shadow: 0 30px 80px -30px var(--shadow);
 }
 
 .font-accent {
@@ -51,7 +155,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-coral);
+  outline: 2px solid #ff7a5c;
   outline-offset: 2px;
 }
 

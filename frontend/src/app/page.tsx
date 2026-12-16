@@ -164,31 +164,31 @@ export default function Home() {
       </section>
 
       {/* Agent */}
-      <section id="agent" className="border-t border-line/80 bg-ink text-paper">
+      <section id="agent" className="border-t border-line/80 bg-band text-band-fg">
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:items-center">
           <div data-reveal>
             <p className="text-sm font-medium text-coral-bright">Fetch.ai Agentverse · ASI:One</p>
             <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-              Hire the ShipSafe <span className="font-accent text-mint">Security Agent</span>
+              Hire the ShipSafe <span className="font-accent text-band-accent">Security Agent</span>
             </h2>
-            <p className="mt-5 leading-relaxed text-paper/80">
+            <p className="mt-5 leading-relaxed text-band-fg/80">
               ShipSafe Security Agent speaks the Agent Chat Protocol and is registered on Agentverse. In ASI:One, mention it by its address with your domain, confirm you&apos;re authorized, and it runs this same scanner and replies with the score, the most important weaknesses, their evidence and fixes, without leaving the chat.
             </p>
             <div className="mt-6 max-w-md">
-              <p className="mb-2 text-xs uppercase tracking-wider text-paper/60">Agent address</p>
+              <p className="mb-2 text-xs uppercase tracking-wider text-band-fg/60">Agent address</p>
               <CopyText text={AGENT_ADDRESS} label="Copy the ShipSafe agent address" />
             </div>
           </div>
           <div data-reveal style={{ ["--i" as string]: 2 }} className="space-y-3 rounded-[22px] border border-white/10 bg-white/5 p-5 text-sm">
             {TRANSCRIPT.map(([who, text], i) => (
               <div key={i} className={`flex ${who === "user" ? "justify-end" : ""}`}>
-                <p className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 leading-relaxed ${who === "user" ? "bg-coral-bright text-ink" : "bg-paper text-ink"}`}>
-                  {who === "agent" ? <span className="mb-0.5 block text-[11px] font-medium text-mint-ink">ShipSafe Security Agent</span> : null}
+                <p className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 leading-relaxed ${who === "user" ? "bg-coral-bright text-on-accent" : "bg-bubble text-bubble-fg"}`}>
+                  {who === "agent" ? <span className="mb-0.5 block text-[11px] font-medium text-bubble-label">ShipSafe Security Agent</span> : null}
                   {text}
                 </p>
               </div>
             ))}
-            <p className="pt-1 text-xs text-paper/60">From a real ASI:One conversation, 16 Dec 2026. Replies shortened.</p>
+            <p className="pt-1 text-xs text-band-fg/60">From a real ASI:One conversation, 16 Dec 2026. Replies shortened.</p>
           </div>
         </div>
       </section>

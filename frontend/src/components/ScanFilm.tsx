@@ -109,7 +109,7 @@ export default function ScanFilm() {
 
   return (
     <figure ref={root} className="relative" aria-label="Animated example: a real ShipSafe assessment of example.com scoring 60 out of 100, grade D">
-      <div className="overflow-hidden rounded-[22px] border border-line-2 bg-panel shadow-[0_30px_80px_-30px_rgba(14,42,35,0.35)]">
+      <div className="overflow-hidden rounded-[22px] border border-line-2 bg-panel shadow-film">
         {/* Browser chrome */}
         <div className="flex items-center gap-3 border-b border-line bg-panel-2 px-4 py-3">
           <div className="flex gap-1.5" aria-hidden>
@@ -168,9 +168,9 @@ export default function ScanFilm() {
               <div className="overflow-hidden">
                 <div className="space-y-2 border-t border-line px-4 pb-4 pt-3" style={{ opacity: f.open }}>
                   <p className="text-[11px] font-medium uppercase tracking-wider text-dim">Evidence (observed)</p>
-                  <p className="rounded-md bg-ink px-3 py-2 font-mono text-xs text-mint">{FINDING.evidence}</p>
+                  <p className="rounded-md bg-code px-3 py-2 font-mono text-xs text-code-accent">{FINDING.evidence}</p>
                   <p className="text-[11px] font-medium uppercase tracking-wider text-dim">Fix · nginx</p>
-                  <p className="overflow-x-auto whitespace-nowrap rounded-md bg-ink px-3 py-2 font-mono text-xs text-paper">{FINDING.fix}</p>
+                  <p className="overflow-x-auto whitespace-nowrap rounded-md bg-code px-3 py-2 font-mono text-xs text-code-fg">{FINDING.fix}</p>
                 </div>
               </div>
             </div>
@@ -187,7 +187,7 @@ export default function ScanFilm() {
                 transform: f.tap ? "scale(0.85)" : "none",
               }}
             >
-              <path d="M4 2l15 9-6.5 1.6L9.6 19z" fill="#0e2a23" stroke="#fbf7ef" strokeWidth="1.5" strokeLinejoin="round" />
+              <path d="M4 2l15 9-6.5 1.6L9.6 19z" fill="var(--c-ink)" stroke="var(--c-paper)" strokeWidth="1.5" strokeLinejoin="round" />
             </svg>
           ) : null}
         </div>
