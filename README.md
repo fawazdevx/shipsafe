@@ -185,7 +185,8 @@ It also speaks **ShipSafeTrustCheck 1.0.0** for other agents (`agent/shipsafe_ag
 
 ```bash
 cd agent
-uv run python scripts/shopper_bot.py agent1qt0tze9y0xd7ljt4lezzrvulju44nxt8llw8xlcsukk4wsx4q92rupwclpm example.com github.com
+# ShipSafe hosted elsewhere (Railway): --mailbox gives ShopperBot its own Agentverse mailbox so replies can reach it
+uv run python scripts/shopper_bot.py --mailbox agent1qt0tze9y0xd7ljt4lezzrvulju44nxt8llw8xlcsukk4wsx4q92rupwclpm example.com github.com
 # local, no Agentverse: start the API with SHIPSAFE_AGENT_ADDRESS=$(uv run python scripts/local_e2e.py --address), then
 uv run python scripts/local_e2e.py example.com github.com expired.badssl.com
 ```

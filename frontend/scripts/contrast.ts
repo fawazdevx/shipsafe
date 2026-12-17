@@ -30,7 +30,7 @@ const PAIRS: [string, string, string, number][] = [
   ["body text", "ink", "paper", 4.5], ["muted on page", "muted", "paper", 4.5], ["muted on card", "muted", "panel", 4.5],
   ["dim on page", "dim", "paper", 4.5], ["dim on card", "dim", "panel", 4.5], ["dim on panel-2", "dim", "panel-2", 4.5],
   ["coral accent on page", "coral", "paper", 4.5], ["coral on card", "coral", "panel", 4.5], ["high badge", "coral", "coral-soft", 4.5],
-  ["mint tile", "mint-ink", "mint", 4.5], ["pass label on card", "mint-ink", "panel", 4.5], ["sky tile / low badge", "sky-ink", "sky", 4.5],
+  ["mint tile", "mint-ink", "mint", 4.5], ["pass label on card", "mint-ink", "panel", 4.5], ["verified label on page", "mint-ink", "paper", 4.5], ["sky tile / low badge", "sky-ink", "sky", 4.5],
   ["critical badge", "danger", "danger-bg", 4.5], ["danger text on card", "danger", "panel", 4.5], ["danger text on page", "danger", "paper", 4.5],
   ["medium badge", "warn", "warn-bg", 4.5], ["warn text on card", "warn", "panel", 4.5],
   ["button text", "paper", "ink", 4.5], ["code text", "code-fg", "code", 4.5], ["code evidence", "code-accent", "code", 4.5],

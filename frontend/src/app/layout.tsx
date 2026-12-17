@@ -35,7 +35,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
             <div className="flex items-center gap-1 text-sm text-muted">
               <Link href="/#checks" className="hidden rounded-md px-3 py-1.5 hover:text-ink sm:block">Checks</Link>
-              <Link href="/#agent" className="hidden rounded-md px-3 py-1.5 hover:text-ink sm:block">AI Agent</Link>
+              <Link href="/#agent" className="hidden rounded-md px-3 py-1.5 hover:text-ink sm:block">For agents</Link>
               <Link href="/#faq" className="hidden rounded-md px-3 py-1.5 hover:text-ink sm:block">FAQ</Link>
               <ThemeToggle />
               <Link href="/#scan" className="ml-1 rounded-full bg-ink px-4 py-1.5 font-medium text-paper transition hover:bg-ink-2">Scan a site</Link>

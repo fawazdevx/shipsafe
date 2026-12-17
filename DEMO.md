@@ -5,7 +5,7 @@ The point to land: agents are starting to buy, sign up and send data on people's
 ## Before recording
 
 - The hosted API and agent are up: `https://<api>/api/v1/health` is ok, and the Railway log shows the agent address with no mailbox warning.
-- Run `uv run python scripts/shopper_bot.py <shipsafe address> example.com github.com` once beforehand so you know the verdicts (results are cached for an hour, which keeps the take fast).
+- Run `uv run python scripts/shopper_bot.py --mailbox <shipsafe address> example.com github.com` once beforehand so you know the verdicts (results are cached for an hour, which keeps the take fast).
 - A demo site you own with a known gap (a fresh deploy with no security headers works well).
 - Browser tabs: ship-safe.netlify.app, ASI:One, one `/verify/<id>` page from the dry run.
 
@@ -18,7 +18,7 @@ The point to land: agents are starting to buy, sign up and send data on people's
 Terminal, ShopperBot:
 
 ```
-uv run python scripts/shopper_bot.py agent1qt0tze9y0xd7ljt4lezzrvulju44nxt8llw8xlcsukk4wsx4q92rupwclpm example.com github.com
+uv run python scripts/shopper_bot.py --mailbox agent1qt0tze9y0xd7ljt4lezzrvulju44nxt8llw8xlcsukk4wsx4q92rupwclpm example.com github.com
 ```
 
 - ShopperBot sends `TrustCheckRequest` over the Fetch.ai network.
