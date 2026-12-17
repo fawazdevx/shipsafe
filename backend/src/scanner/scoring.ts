@@ -6,7 +6,7 @@
 //    not_assessed and not_applicable earn nothing and are left out of the category's
 //    denominator, but not_assessed lowers coverage (it is never treated as a pass).
 // 3. Category score = earned / possible. Overall = weighted mean of assessed
-//    categories using CATEGORY_WEIGHTS (total 100).
+//    categories using CATEGORY_WEIGHTS (normalised over the categories assessed).
 // 4. Coverage = share of category weight (excluding not-applicable categories)
 //    that was actually assessed, scaled by the share of check points assessed.
 // 5. Any FAILED critical check caps the overall score at 40.
@@ -22,6 +22,9 @@ export const CATEGORY_WEIGHTS: Record<Category, number> = {
   disclosure: 10,
   policies: 10,
   redirects: 5,
+  // Added 2026-12-16. Weights are normalised over assessed categories, so a site with no third-party
+  // scripts (not applicable) scores exactly as before.
+  scripts: 10,
 };
 
 export const SEVERITY_POINTS: Record<Severity, number> = {

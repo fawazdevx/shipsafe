@@ -7,6 +7,13 @@ import { parseTarget } from "./scanner/target";
 import { TargetError, type Report } from "./scanner/types";
 import type { Analysis } from "./analyst/analyst";
 
+export interface Attestation {
+  digest: string;
+  signer: string;
+  signature: string;
+  signedAt: string;
+}
+
 export type JobStatus = "queued" | "running" | "done" | "error";
 
 export interface Job {
@@ -49,6 +56,8 @@ export class ScanService {
     this.db = new Database(opts.dbPath ?? ":memory:", { create: true });
     this.db.run("PRAGMA journal_mode = WAL");
     this.db.run("CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, hostname TEXT, created INTEGER, json TEXT)");
+    this.db.run("CREATE INDEX IF NOT EXISTS reports_host ON reports (hostname, created)");
+    this.db.run("CREATE TABLE IF NOT EXISTS attestations (report_id TEXT PRIMARY KEY, digest TEXT, signer TEXT, signature TEXT, created INTEGER)");
     this.db.run("CREATE TABLE IF NOT EXISTS analyses (report_id TEXT, stack TEXT, created INTEGER, json TEXT, PRIMARY KEY (report_id, stack))");
     this.opts = {
       maxConcurrent: opts.maxConcurrent ?? 3,
@@ -75,9 +84,13 @@ export class ScanService {
     this.hits.set(k, list);
   }
 
-  /** Start (or reuse) a scan. `authorized` must be the user's explicit confirmation. */
-  start(rawTarget: string, authorized: boolean, client: string): { job: Job; deduped: boolean } {
-    if (authorized !== true) {
+  /**
+   * Start (or reuse) a scan. `authorized` must be the user's explicit confirmation, except for visitor
+   * scans (trust checks), which make only the passive requests any browser visiting the page makes.
+   * `fresh` skips the 60-second reuse window (rescan after a fix); rate limits still apply.
+   */
+  start(rawTarget: string, authorized: boolean, client: string, opts: { visitor?: boolean; fresh?: boolean } = {}): { job: Job; deduped: boolean } {
+    if (authorized !== true && !opts.visitor) {
       throw new ServiceError(400, "authorization_required", "Confirm that you own this website or are authorized to assess it.");
     }
     let url: URL;
@@ -92,9 +105,9 @@ export class ScanService {
     for (const j of this.jobs.values()) {
       if (j.key !== key) continue;
       if (j.status === "queued" || j.status === "running") return { job: j, deduped: true };
-      if (j.status === "done" && j.finishedAt && now - j.finishedAt < this.opts.dedupeMs) return { job: j, deduped: true };
+      if (!opts.fresh && j.status === "done" && j.finishedAt && now - j.finishedAt < this.opts.dedupeMs) return { job: j, deduped: true };
     }
-    this.rateLimit(client);
+    this.rateLimit(client, opts.visitor ? "trust" : "scan");
     if (this.queue.length >= this.opts.maxQueued) {
       throw new ServiceError(503, "busy", "ShipSafe is busy right now. Please try again in a minute.");
     }
@@ -150,6 +163,37 @@ export class ScanService {
   report(id: string): Report | undefined {
     const row = this.db.query<{ json: string }, [string]>("SELECT json FROM reports WHERE id = ?").get(id);
     return row ? (JSON.parse(row.json) as Report) : undefined;
+  }
+
+  /** Newest stored report for exactly this target URL, if younger than maxAgeMs. */
+  latestFor(target: string, maxAgeMs: number): Report | undefined {
+    const host = new URL(target).hostname;
+    const rows = this.db
+      .query<{ json: string }, [string, number]>("SELECT json FROM reports WHERE hostname = ? AND created > ? ORDER BY created DESC LIMIT 20")
+      .all(host, Date.now() - maxAgeMs);
+    return rows.map((r) => JSON.parse(r.json) as Report).find((r) => r.target === target);
+  }
+
+  /** Newest report for a host that carries a stored attestation. */
+  latestAttested(hostname: string): { report: Report; attestation: Attestation } | undefined {
+    const row = this.db
+      .query<{ json: string; digest: string; signer: string; signature: string; acreated: number }, [string]>(
+        "SELECT r.json, a.digest, a.signer, a.signature, a.created AS acreated FROM reports r JOIN attestations a ON a.report_id = r.id WHERE r.hostname = ? ORDER BY r.created DESC LIMIT 1",
+      )
+      .get(hostname.toLowerCase());
+    if (!row) return undefined;
+    return { report: JSON.parse(row.json) as Report, attestation: { digest: row.digest, signer: row.signer, signature: row.signature, signedAt: new Date(row.acreated).toISOString() } };
+  }
+
+  saveAttestation(reportId: string, a: Omit<Attestation, "signedAt">) {
+    this.db.run("INSERT OR REPLACE INTO attestations (report_id, digest, signer, signature, created) VALUES (?, ?, ?, ?, ?)", [reportId, a.digest, a.signer, a.signature, Date.now()]);
+  }
+
+  attestation(reportId: string): Attestation | undefined {
+    const row = this.db
+      .query<{ digest: string; signer: string; signature: string; created: number }, [string]>("SELECT digest, signer, signature, created FROM attestations WHERE report_id = ?")
+      .get(reportId);
+    return row ? { digest: row.digest, signer: row.signer, signature: row.signature, signedAt: new Date(row.created).toISOString() } : undefined;
   }
 
   cachedAnalysis(reportId: string, stack: string): Analysis | undefined {

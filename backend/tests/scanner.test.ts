@@ -383,9 +383,11 @@ describe("scoring", () => {
     expect(score(fs)).toEqual(score(structuredClone(fs)));
   });
 
-  test("weights sum to 100", async () => {
+  test("original seven weights sum to 100; scripts adds 10 (weights are normalised over assessed categories)", async () => {
     const { CATEGORY_WEIGHTS } = await import("../src/scanner/scoring");
-    expect(Object.values(CATEGORY_WEIGHTS).reduce((a, b) => a + b, 0)).toBe(100);
+    const { scripts, ...original } = CATEGORY_WEIGHTS;
+    expect(Object.values(original).reduce((a, b) => a + b, 0)).toBe(100);
+    expect(scripts).toBe(10);
   });
 
   test("not_assessed lowers coverage and never counts as a pass", () => {

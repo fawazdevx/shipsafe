@@ -43,8 +43,11 @@ class FakeApi:
                                      "stackSnippet": "headers: HSTS", "stack": "nextjs"}
         self.ask_result = ask_result or {"source": "fallback", "answer": "HDR-HSTS is failing."}
 
-    async def start_scan(self, url):
-        self.calls.append(("start", url))
+        self.diff_result: dict | None = None
+        self.diff_error: ApiError | None = None
+
+    async def start_scan(self, url, *, fresh=False, user=None):
+        self.calls.append(("start", url, fresh, user))
         if self.start_error:
             raise self.start_error
         return {"scanId": REPORT["id"], "status": "queued", "deduped": False}
@@ -71,6 +74,23 @@ class FakeApi:
     async def ask(self, report_id, question, history):
         self.calls.append(("ask", report_id, question, len(history)))
         return self.ask_result
+
+    async def digest(self, report_id):
+        self.calls.append(("digest", report_id))
+        return {"digest": "ab" * 32}
+
+    async def attest(self, report_id, signer, signature):
+        self.calls.append(("attest", report_id, signer, signature))
+        return {"stored": True}
+
+    async def diff(self, from_id, to_id):
+        self.calls.append(("diff", from_id, to_id))
+        if self.diff_error:
+            raise self.diff_error
+        return self.diff_result or {"hostname": "example.com", "from": from_id, "to": to_id, "scoreBefore": 60, "scoreAfter": 75,
+                                    "scoreChange": 15, "gradeBefore": "D", "gradeAfter": "C", "regression": False,
+                                    "fixed": [{"id": "HDR-HSTS", "title": "Missing Strict-Transport-Security", "severity": "high"}],
+                                    "regressed": [], "stillFailing": [{"id": "POL-REFERRER", "title": "No Referrer-Policy", "severity": "low"}]}
 
 
 class Clock:
@@ -137,7 +157,7 @@ async def test_yes_runs_real_scan_and_formats_report():
     convo = Conversation(api, "https://shipsafe.example")
     await run(convo, state, "example.com built with next.js")
     out = await run(convo, state, "YES")
-    assert ("start", "example.com") in api.calls
+    assert ("start", "example.com", False, None) in api.calls
     assert ("analyze", REPORT["id"], "nextjs") in api.calls
     assert out[0].startswith("Authorized")
     assert "60/100 (D)" in out[-1] and "HDR-HSTS" in out[-1]
@@ -156,7 +176,7 @@ async def test_asi_one_mention_shape_authorizes():
     await run(convo, state, f"{ADDR} check example.com")
     assert state["pending"]["host"] == "example.com"
     await run(convo, state, f"{ADDR} YES")
-    assert ("start", "example.com") in api.calls
+    assert ("start", "example.com", False, None) in api.calls
 
 
 async def test_mention_only_no_cancels_and_email_untouched():
@@ -201,7 +221,7 @@ async def test_new_domain_replaces_pending():
     await run(convo, state, "example.com")
     await run(convo, state, "actually check example.org")
     await run(convo, state, "yes")
-    assert ("start", "example.org") in api.calls
+    assert ("start", "example.org", False, None) in api.calls
 
 
 # --- errors --------------------------------------------------------------------------------------

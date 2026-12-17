@@ -4,6 +4,10 @@
 set -eu
 
 export SHIPSAFE_API_URL="http://127.0.0.1:${PORT:-8787}"
+# A fresh secret per boot, shared only by the two processes in this container. With it the agent can tell the API
+# which chat user a request is for, so each ASI:One user gets their own rate limit.
+SHIPSAFE_INTERNAL_TOKEN="$(head -c 32 /dev/urandom | base64 | tr -dc "A-Za-z0-9" | head -c 40)"
+export SHIPSAFE_INTERNAL_TOKEN
 
 cd /app/backend && bun src/server.ts &
 api=$!

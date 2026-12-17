@@ -5,12 +5,13 @@ import { disclosureFindings } from "./disclosure";
 import { headerFindings, policyFindings } from "./headers";
 import { SafeClient, type ClientOptions } from "./http";
 import { score } from "./scoring";
+import { scriptFindings } from "./scripts";
 import { hostOf, parseTarget, resolveSafe } from "./target";
 import { nodeTlsProbe, tlsFindings, type TlsInfo, type TlsProbe } from "./tls";
 import { httpsFindings, redirectFindings } from "./transport";
 import { SEVERITIES, type Finding, type Report, type Severity } from "./types";
 
-export const SCANNER_VERSION = "1.0.0";
+export const SCANNER_VERSION = "1.1.0";
 
 export const LIMITATIONS = [
   "This is a passive, preliminary configuration assessment, not a penetration test or a guarantee of security.",
@@ -41,7 +42,7 @@ export async function runAssessment(rawTarget: string, opts: AssessOptions = {})
   const probe = opts.tlsProbe ?? nodeTlsProbe;
 
   const [httpsChain, httpChain, tlsInfo] = await Promise.all([
-    client.chain(httpsUrl),
+    client.chain(httpsUrl, true),
     client.chain(httpUrl),
     probe(hostname, ip, client.timeoutMs).catch(
       (e): TlsInfo => ({ connected: false, authorized: false, error: (e as Error).message }),
@@ -72,6 +73,7 @@ export async function runAssessment(rawTarget: string, opts: AssessOptions = {})
     ...cookieFindings([...httpsChain.responses, ...httpChain.responses].map((r) => r.response)),
     ...disclosureFindings(primary?.response),
     ...redirectFindings(httpsChain, httpChain, hostname),
+    ...scriptFindings(onHttps ? httpsChain.final?.response : undefined, onHttps ? httpsChain.final?.url : undefined),
   ];
 
   const s = score(findings);

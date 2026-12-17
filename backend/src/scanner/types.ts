@@ -11,7 +11,8 @@ export type Category =
   | "cookies"
   | "disclosure"
   | "policies"
-  | "redirects";
+  | "redirects"
+  | "scripts";
 export type Confidence = "high" | "medium" | "low";
 
 export const SEVERITIES: Severity[] = ["critical", "high", "medium", "low", "info"];

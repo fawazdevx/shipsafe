@@ -1,7 +1,7 @@
 ---
 project: ShipSafe
 phase: climbing
-progress: 27/32
+progress: 39/47
 isa_format: lean
 principal_stated_goal: "Build and ship ShipSafe, a functional AI-powered website security assessment agent ... that can be hired and used directly through ASI:One." (full spec pasted 2026-12-15, Merry Shipmas 2026 · Fetch.ai Main Challenge + Nebius Power-Up)
 ---
@@ -10,9 +10,13 @@ principal_stated_goal: "Build and ship ShipSafe, a functional AI-powered website
 
 ## Ideal State
 
-**L3.** A developer hires ShipSafe inside ASI:One, names a site they own, confirms they are authorized, and gets back a real, evidence-backed configuration assessment with fixes for their stack, in one conversation.
+**L3.** Before a person or an AI agent trusts a website, ShipSafe gives a passive, evidence-backed security verdict, signed so anyone can verify it: in ASI:One for owners, through a typed protocol for other agents, and continuously for the sites owners ask it to watch.
 
-**L2.** Ship a passive website security assessment that a developer can trust and act on in minutes.
+**L2.** ShipSafe is the security trust layer agents consult before acting on a website (direction set 2026-12-16; the principal said yes to features 1–5).
+- Other agents call a typed TrustCheck protocol and get go/caution/stop from deterministic rules, never from AI.
+- Every verdict is signed with the agent's Fetch.ai identity and verifiable on a public page.
+- Owners close the loop: fix, rescan, see the diff; or let ShipSafe watch and message them when something gets worse.
+- The original base holds:
 - Every finding comes from a deterministic check with the evidence it saw; the AI explains, never decides.
 - The scanner cannot be turned against internal networks (SSRF-safe by construction: validate, pin, re-validate every hop).
 - The same engine runs from ASI:One (Fetch.ai agent, Agent Chat Protocol) and from the web app.
@@ -22,6 +26,9 @@ principal_stated_goal: "Build and ship ShipSafe, a functional AI-powered website
 
 ## Vision
 
+A shopping agent asks ShipSafe about a checkout page, gets `stop` with the real evidence and a signature a judge can verify, and refuses to continue, all live in two minutes.
+
+Original vision: 
 A judge watches the agent actually connect to a real site, sees a real missing header with its real response evidence, and sees a Next.js snippet that fixes it.
 
 ## Criteria
@@ -67,6 +74,33 @@ A judge watches the agent actually connect to a real site, sees a real missing h
 - [x] ISC-31 Every text/background pair in the theme meets WCAG AA (4.5:1 body text). Evidence: `bun frontend/scripts/contrast.ts` 68/68 pass (dark and light).
 - [x] ISC-32 The hero animation shows only data from a real report (example.com, 2026-12-16), opens on a readable result frame, pauses offscreen, has pause/replay, and renders a still under reduced motion. Evidence: code (`ScanFilm.tsx`), SSR HTML contains the result frame; browser playback not yet captured.
 
+### F8 Third-party scripts (`backend/src/scanner/scripts.ts`)
+- [x] ISC-33 The scanner reads the final HTTPS page it already fetched and lists every third-party `<script src>` (different registrable domain), sending no extra request. Falsifier: fixture with 2 first-party and 3 third-party scripts lists exactly the 3; request count unchanged. Evidence: `tests/scripts.test.ts` lists exactly 3 of 5; live github.com lists 5 with no extra request.
+- [x] ISC-34 Third-party scripts without `integrity` produce one warning naming each; all with SRI pass; no third-party scripts is not_applicable. Falsifier: unit tests. Evidence: scripts.test.ts SRI/none cases.
+- [x] ISC-35 A script from a domain tied to the 2024 polyfill.io operator (polyfill.io, bootcdn.net, bootcss.com, staticfile.net, staticfile.org; Sansec) fails critical; an http:// script on an https page fails high. Falsifier: unit tests. Evidence: scripts.test.ts polyfill/bootcdn/staticfile + http cases.
+- [x] ISC-36 The new `scripts` category (weight 10) leaves the score of a site with no third-party scripts unchanged. Falsifier: example.com fixture score before and after. Evidence: scripts.test.ts score-equality test; live example.com still 60/D on 2026-12-17.
+
+### F9 Trust oracle
+- [ ] ISC-37 The agent publishes a typed TrustCheck protocol (request: url; response: verdict, score, grade, reasons, report id, report URL, signature) on Agentverse beside chat. Falsifier: probe agent sends TrustCheckRequest through Agentverse and gets a response. Status: protocol + handler built and unit-tested; local Bureau e2e passed; the run through Agentverse is owed after the Railway agent is back up.
+- [x] ISC-38 The verdict is a pure function of the report: stop on any failed critical/high or grade F/Incomplete, caution on grade C/D or any failed medium, go otherwise. Falsifier: table test. Evidence: backend/tests/trust.test.ts verdict table (8 cases).
+- [x] ISC-39 Trust checks reuse a report under 1 h old, else run one fresh passive scan; failures return verdict `unknown` with the reason, never a guess. Falsifier: tests. Evidence: tests/trust_api.test.ts reuse within 1 h (1 scan for 2 calls), failing scan -> unknown with ECONNREFUSED.
+
+### F10 Signed attestations
+- [x] ISC-40 Each report has a canonical digest over (id, target, finishedAt, scannerVersion, score, grade, sorted finding id/status/severity). Falsifier: same report same digest; one status changed, different digest. Evidence: trust.test.ts digest stable under reorder/rewording, changes on one status.
+- [x] ISC-41 The agent signs the digest with its identity key; the API stores it only if it verifies against the agent address. Falsifier: tampered signature or another address is refused. Evidence: signature made by uagents_core Identity verifies in TS (sign_fixture.py); wrong digest 400, other signer 403; local e2e 2026-12-17: 3 live reports signed and stored, /attestation valid=true.
+- [ ] ISC-42 `/verify/:id` on the web app shows signer address, digest and a live verification result; `/api/v1/badge/:host.svg` shows the latest signed grade or "not assessed", never an unsigned grade. Falsifier: tests. Status: badge tested (signed grade vs not assessed); /verify page builds and serves; not yet seen in a browser.
+
+### F11 Fix and prove
+- [x] ISC-43 A deterministic diff of two reports lists fixed, new and still-failing findings plus the score change. Falsifier: unit test. Evidence: trust.test.ts diff; trust_api.test.ts fresh rescan + /api/v1/diff.
+- [x] ISC-44 "rescan" / "I fixed it" in chat runs a fresh scan of the last target (no 60 s reuse) and replies with the diff. Falsifier: conversation test. Evidence: agent tests/test_trust_features.py test_i_fixed_it_runs_a_fresh_scan_and_shows_the_diff.
+
+### F12 Watch
+- [ ] ISC-45 "watch <site>" (after authorization) stores a watch, at most 3 per sender; "stop watching" removes it; watches survive restart. Falsifier: tests. Status: add/limit/stop tested; persistence uses ctx.storage (agent data file), which Railway wipes on redeploy unless a volume is mounted.
+- [x] ISC-46 Watched sites are rescanned on an interval (default 24 h, never under 1 h) and the owner is messaged only when the score drops or a new fail appears. Falsifier: tests with fake reports. Evidence: test_watch_alerts_only_when_it_got_worse, quiet on failed checks, interval floor 1 h.
+
+### F13 Demo agent
+- [x] ISC-47 A ShopperBot agent asks ShipSafe TrustCheck before a checkout and prints proceed/refuse with the signed verdict. Falsifier: run against a good and a bad site. Evidence: 2026-12-17 local Bureau run: example.com=stop (HTTP no redirect), github.com=go, expired.badssl.com=stop; ShopperBot verified each signature with Identity.verify_digest.
+
 ### F7 Ship
 - [x] ISC-28 README covers architecture, checks, scoring, env vars, running, agent publishing, ASI:One usage, limitations, tests.
 - [x] ISC-29 Demo script (3–5 min) exists.
@@ -76,6 +110,8 @@ A judge watches the agent actually connect to a real site, sees a real missing h
 - [x] ANTI-1 No intrusive testing: no payload injection, brute force, port scanning beyond 80/443, or more than a handful of GETs per scan.
 - [x] ANTI-2 AI never decides pass/fail and never claims a scan ran when it failed.
 - [x] ANTI-3 No secrets in the repo (`.env` git-ignored; `.env.example` only).
+- [x] ANTI-4 Trust checks and watches stay passive (the same few GETs as a scan), rate-limited, and never scan IP literals or private addresses.
+- [x] ANTI-5 No AI in any verdict, diff or alert decision.
 
 ## Test Strategy
 | ISC | lane | stage | probe |
@@ -90,8 +126,14 @@ A judge watches the agent actually connect to a real site, sees a real missing h
 | 32 | build | 2 | Interceptor: hero at 390/1440, a mid-transition frame, reduced-motion still |
 | 28-29 | integrity | 1 | `test -f README.md && test -f DEMO.md` |
 | 30 | build | 3 | manual: live URL |
+| 33-36,38-43 | integrity | 1 | `cd backend && bun test` |
+| 37,41,44-46 | integrity | 1 | `cd agent && uv run pytest -q` |
+| 37,47 | build | 2 | `cd agent && uv run python scripts/trust_probe.py <address>` |
+| 42 | build | 2 | manual: /verify page in browser |
 
 ## Decisions
+- 2026-12-16 Direction: trust layer for the agent economy (principal said yes to features 1–5; paid scans held until the deadline is known; MCP/agent-endpoint audits skipped as non-passive).
+- 2026-12-16 Trust checks scan as a visitor, not an owner: the same passive GETs a browser makes, so no ownership confirmation is asked. Owner features (watch, rescan) still ask.
 - 2026-12-15 discuss skipped: the principal's spec says "make reasonable engineering decisions without repeatedly asking" (proceed override).
 - 2026-12-15 Backend in TypeScript/Bun, not Python: LifeOS hook refused new Python ("TypeScript for everything"); the constitution outranks the pasted spec. Fetch.ai's uAgents SDK is Python-only, so F5 is blocked until the principal grants a Python exemption for this project.
 - 2026-12-16 Python exemption granted by the principal ("go on the hook change"): the LifeOSHooks no-Python guard now also exempts folders listed in `LIFEOS/USER/CONFIG/python-allowed-paths.txt`; only `ShipSafe/agent/` is listed. Takes effect in the next session (the plugin loads once per session). F5 lives in `agent/` as a thin client of the existing API.
@@ -109,4 +151,5 @@ A judge watches the agent actually connect to a real site, sees a real missing h
 - 2026-12-16 UI pass with the showcase-motion skill: cream/deep-green/coral/mint/sky theme, Instrument Serif accent, animated real-scan hero, once-only section reveals, real ASI:One transcript. Build passes; acceptance (browser captures) still owed: Interceptor preflight exit 8.
 - 2026-12-16 deploy prep: `netlify.toml` (web app, Bun build, security headers), root `Dockerfile` + `deploy/start.sh` (API + agent, exit-on-failure for host restart), DEPLOY.md. Checked: clean frozen Bun install + build with NEXT_PUBLIC_API_URL baked; production backend install starts and answers health; agent `uv sync --frozen --no-dev` ok. Not checked: Docker image build (no Docker here), Netlify build itself.
 - 2026-12-16 self-scan of ship-safe.netlify.app scored 75/C (missing CSP, XFO, Referrer, Permissions, COOP, CORP, security.txt; X-Powered-By shown): netlify.toml headers never reached Next-rendered pages. Fix: headers in next.config.ts, nonce CSP in src/proxy.ts (Cache Components off; the Next CSP guide says PPR cannot carry nonces), security.txt. Checked: ShipSafe's own header rules pass 9/9 on the new build's real response. Live rescan owed after deploy.
+- 2026-12-17 trust layer built: scripts check (F8), TrustCheck protocol, signed attestations with the agent key, /verify page, badge, rescan+diff, watch alerts, ShopperBot. backend bun test 146/146, agent pytest 50/50, frontend build ok. Found and fixed an existing bug: the agent waited for status "failed" but the API says "error", so failed scans waited 90 s and reported a timeout. Also: every ASI:One user shared one rate limit (all agent calls come from one IP); now a per-boot internal token lets the agent name the user.
 - Blocked: ISC-20 (Nebius billing does not accept Nigeria; principal asking organizers), ISC-24 ASI:One discovery check, ISC-30 (principal deploys).

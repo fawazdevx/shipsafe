@@ -2,7 +2,19 @@
 
 **Don't just ship fast. Ship securely.**
 
-ShipSafe scans a website you own for security configuration weaknesses and gives you practical, evidence-backed fixes for your stack. A deterministic scanner decides every result; an open model on Nebius Token Factory explains, prioritizes and writes the fixes.
+ShipSafe is the security trust layer for the agent economy. Before an AI agent pays, signs up or sends data to a website, it asks ShipSafe and gets a **signed go / caution / stop verdict** from a passive scan. Site owners use the same agent in ASI:One to scan a site they own, get fixes for their stack, rescan to prove a fix, and have ShipSafe watch the site and alert them when it gets worse.
+
+A deterministic scanner decides every result. Verdicts come from fixed rules, never from a model, and every verdict is signed with ShipSafe's Fetch.ai agent key, so anyone can check it on `/verify/<report id>` or with the uagents SDK.
+
+| Feature | What it does |
+|---|---|
+| **TrustCheck protocol** | Other agents send `TrustCheckRequest{url}` and get `TrustCheckResponse{verdict, reasons, score, grade, digest, signer, signature, verify_url}` |
+| **Signed verdicts** | The agent signs a SHA-256 digest of each report with its identity key; the API stores only signatures that verify |
+| **Verify page and badge** | `/verify/<id>` re-checks the signature live; `/api/v1/badge/<host>.svg` shows the latest signed grade |
+| **Fix and prove** | Say "I fixed it" and ShipSafe rescans and shows what was fixed, what got worse and what is still open |
+| **Watch** | "watch mysite.com": a daily passive rescan that messages you only when the score drops or a check starts failing |
+| **Third-party script audit** | Flags scripts without Subresource Integrity, over plain HTTP, or from CDNs tied to the 2024 polyfill.io attack |
+| **ShopperBot demo** | A shopping agent that refuses checkouts ShipSafe marks `stop`, after checking the signature itself |
 
 Built for **Merry Shipmas 2026**: Fetch.ai main challenge ("Get Your Agent Hired") and the Nebius power-up ("Run on Open Models").
 
@@ -10,12 +22,13 @@ Built for **Merry Shipmas 2026**: Fetch.ai main challenge ("Get Your Agent Hired
 
 | Part | State |
 |---|---|
-| Scanner engine (HTTPS, TLS, headers, policies, cookies, disclosure, redirects) | ✅ Built, 111 backend tests passing, verified on live sites |
+| Scanner engine (HTTPS, TLS, headers, policies, cookies, disclosure, redirects, third-party scripts) | ✅ Built and verified on live sites |
 | SSRF protection (pinned IPs, per-hop validation, limits) | ✅ Built and tested |
 | Scoring and reports | ✅ Built, documented below |
 | HTTP API | ✅ Built and tested |
 | Nebius AI analyst | ✅ Built and tested with a fake model; ⏳ live inference not yet run (needs `NEBIUS_API_KEY`) |
 | Web app | ✅ Built, production build passes; ⏳ browser screenshots not yet captured |
+| Trust layer (TrustCheck, signatures, verify page, badge, rescan diff, watch, script audit) | ✅ Built; backend 146 tests, agent 50 tests; ShopperBot run end to end locally on 3 live sites (2026-12-17); ⏳ TrustCheck through Agentverse owed once the hosted agent is up |
 | Fetch.ai agent (ACP, Agentverse, ASI:One) | ✅ Built, 30 tests passing, registered on Agentverse (Almanac: active mailbox) and verified end to end through the mailbox; used inside ASI:One on 2026-12-16 (full scan flow, real report) |
 | Public deploy | ⏳ Ready, not yet deployed: Netlify for the web app, one container for API + agent ([DEPLOY.md](DEPLOY.md)) |
 
@@ -66,6 +79,7 @@ DEMO.md                  3-5 minute demo script
 | Cookies | Secure, HttpOnly, SameSite, lifetime. Values are dropped at parse time and never stored. |
 | Disclosure | Server version, X-Powered-By, other platform/version headers |
 | Redirects | chain length, loops, private/blocked destinations, cross-domain hops |
+| Third-party scripts | `<script src>` from other domains, read from the page already fetched (no extra request): missing Subresource Integrity, plain-HTTP scripts, and CDNs tied to the 2024 polyfill.io attack (polyfill.io, bootcdn.net, bootcss.com, staticfile.net, staticfile.org; per Sansec) |
 
 Every finding has: id, category, title, severity, status, description, evidence, impact, recommendation, remediation, confidence.
 
@@ -82,10 +96,11 @@ Deterministic: the same findings always give the same score. Source: `backend/sr
 | Information disclosure | 10 |
 | Security policies | 10 |
 | Redirects | 5 |
+| Third-party scripts | 10 |
 
 1. Each check is worth points by the severity of failing it: critical 10, high 6, medium 3, low 1, info 0.
 2. In a category, a pass earns full points, a warning half, a fail none. Category score = earned / possible.
-3. Overall score = weighted mean of the assessed categories.
+3. Overall score = weighted mean of the assessed categories. Weights are normalised over the categories assessed, so a site with no third-party scripts scores exactly as it did before that category existed.
 4. `not_assessed` is never a pass: it lowers **coverage**. `not_applicable` (e.g. no cookies set) is left out.
 5. Any failed critical check caps the score at **40**.
 6. Grades: A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, else F. Coverage under 60% gives **Incomplete**.
@@ -128,15 +143,24 @@ The base URL is `https://api.tokenfactory.nebius.com/v1` (OpenAI-compatible `cha
 
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/api/v1/scan` | `{ "url": "example.com", "authorized": true }` → `202 { scanId }`. Refuses without `authorized: true`. |
+| POST | `/api/v1/scan` | `{ "url": "example.com", "authorized": true, "fresh": false }` → `202 { scanId }`. Refuses without `authorized: true`. `fresh` skips the 60 s reuse (rescans). |
 | GET | `/api/v1/scan/{id}` | `queued` / `running` / `done` / `error` |
 | GET | `/api/v1/report/{id}` | full report |
 | POST | `/api/v1/report/{id}/analyze` | `{ "stack": "nextjs" }` → AI analysis (cached per stack) |
 | POST | `/api/v1/report/{id}/ask` | `{ "question": "...", "history": [] }` |
+| POST | `/api/v1/trust` | `{ "url": "shop.example" }` → `{ verdict, reasons, score, grade, reportId, digest, attestation }`. A visitor-level passive scan (no owner confirmation); reuses a report under 1 hour old; failures return `verdict: "unknown"` |
+| GET | `/api/v1/report/{id}/digest` | SHA-256 of the report's canonical form, and that form |
+| POST | `/api/v1/report/{id}/attestation` | `{ signer, signature }`; stored only if it is the ShipSafe agent's valid signature over the digest |
+| GET | `/api/v1/report/{id}/attestation` | signature, plus a live re-check (`valid`, `signatureValid`, `signerIsShipSafe`, `digestMatchesReport`) |
+| GET | `/api/v1/report/{id}/trust` | the verdict for a stored report |
+| GET | `/api/v1/diff?from=&to=` | fixed / regressed / still failing, score change, `regression` flag |
+| GET | `/api/v1/badge/{host}.svg` | latest signed grade, or "not assessed" |
 | GET | `/api/v1/health` | scanner version, Nebius configured, queue |
 | GET | `/api/v1/scoring` | weights and rules |
 
-Limits: 5 scans/minute and 30/hour per client; 3 concurrent scans, 20 queued; the same target within 60 s returns the existing scan; 8 s timeouts; 512 KB response cap; 16 KB request bodies.
+Verdict rules (`backend/src/trust.ts`): **stop** on any failed critical or high check, or grade F / Incomplete; **caution** on grade C or D or any failed medium check; **go** otherwise.
+
+Limits: 5 scans/minute and 30/hour per client (trust checks have their own bucket; chat users of the co-located agent are counted separately through a per-boot internal token); 3 concurrent scans, 20 queued; the same target within 60 s returns the existing scan; 8 s timeouts; 512 KB response cap; 16 KB request bodies.
 
 ## Fetch.ai agent
 
@@ -153,6 +177,20 @@ How it behaves:
 3. On YES it calls `POST /api/v1/scan` with `authorized: true`, sends a start notice, polls, then replies with score, coverage, issue counts, the top five issues with their evidence, the fix plan and config for the stack the user mentioned (Next.js, React, Node, Express, NestJS, FastAPI, nginx, Vercel), and the report link.
 4. Follow-up questions go to `POST /api/v1/report/{id}/ask`.
 5. Invalid domains, private addresses, DNS failures, timeouts, rate limits, a busy or unreachable API, AI unavailability and duplicate message deliveries each get a plain reply. A timeout never reports a result. When the AI analyst is unavailable, the reply says so and shows the scanner's deterministic fixes.
+6. Every report it returns is signed with the agent's key (see the feature table at the top).
+7. "rescan" / "I fixed it" runs a fresh scan of the last site and replies with the before/after diff.
+8. "watch <site>" (after authorization) adds a watch, at most 3 per user; the agent rescans every 24 hours (`WATCH_INTERVAL_SECONDS`, never under 1 hour) and messages you only when it got worse. "stop watching <site>" and "my watches" manage them.
+
+It also speaks **ShipSafeTrustCheck 1.0.0** for other agents (`agent/shipsafe_agent/trust.py`). Try it with the demo shopping agent:
+
+```bash
+cd agent
+uv run python scripts/shopper_bot.py agent1qt0tze9y0xd7ljt4lezzrvulju44nxt8llw8xlcsukk4wsx4q92rupwclpm example.com github.com
+# local, no Agentverse: start the API with SHIPSAFE_AGENT_ADDRESS=$(uv run python scripts/local_e2e.py --address), then
+uv run python scripts/local_e2e.py example.com github.com expired.badssl.com
+```
+
+On 2026-12-17 the local run returned example.com=stop (HTTP does not redirect to HTTPS), github.com=go (95, A) and expired.badssl.com=stop, each with a signature ShopperBot verified with `Identity.verify_digest`.
 
 Run it (the backend must be running and reachable at `SHIPSAFE_API_URL`):
 
@@ -174,9 +212,9 @@ Ask ASI:One: *"Find an agent that can check whether my website is secure"*, or s
 ## Testing
 
 ```bash
-cd backend && bun test      # scanner, SSRF, scoring, analyst, API (111 tests)
-cd frontend && bun test tests   # client validation (12 tests)
-cd agent && uv run pytest -q    # agent conversation (30 tests)
+cd backend && bun test      # scanner, SSRF, scoring, scripts, verdicts, signatures, diff, API (146 tests)
+cd frontend && bun test tests   # client validation (16 tests)
+cd agent && uv run pytest -q    # conversation, rescan, watch, signing, TrustCheck (50 tests)
 cd frontend && bun run build
 ```
 
@@ -191,3 +229,6 @@ Scanner safety is tested with mocked resolvers and transports (private IPs, IPv4
 - No application-level testing (XSS, SQL injection, auth, business logic).
 - When HTTPS fails on a bad certificate, header checks are marked not assessed rather than read over an untrusted connection.
 - Scan jobs live in memory; finished reports persist in SQLite.
+- Trust checks scan as a visitor: the same passive GETs a browser makes, so they ask no ownership confirmation. Owner features (scan in chat, rescan, watch) still ask.
+- Watches and agent chat state live in the agent's storage file; on a host without a persistent volume they reset on redeploy.
+- "Third-party" means a different registrable domain, approximated without the full Public Suffix List.

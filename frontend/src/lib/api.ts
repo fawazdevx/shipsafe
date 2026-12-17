@@ -15,7 +15,7 @@ export const API_BASE = apiBase(process.env.NEXT_PUBLIC_API_URL);
 
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
 export type Status = "pass" | "fail" | "warning" | "not_assessed" | "not_applicable";
-export type Category = "https" | "tls" | "headers" | "cookies" | "disclosure" | "policies" | "redirects";
+export type Category = "https" | "tls" | "headers" | "cookies" | "disclosure" | "policies" | "redirects" | "scripts";
 
 export interface Finding {
   id: string;
@@ -121,7 +121,37 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
+export interface Attestation {
+  reportId: string;
+  digest: string;
+  signer: string;
+  signature: string;
+  signedAt: string;
+  expectedSigner: string;
+  digestMatchesReport: boolean;
+  signatureValid: boolean;
+  signerIsShipSafe: boolean;
+  valid: boolean;
+}
+
+export interface TrustResult {
+  verdict: "go" | "caution" | "stop" | "unknown";
+  reasons: string[];
+  target: string;
+  hostname: string;
+  reportId: string;
+  score: number | null;
+  grade: string;
+  coverage: number;
+  scannedAt: string;
+  digest: string;
+}
+
 export const api = {
+  attestation: (id: string) => call<Attestation>(`/api/v1/report/${id}/attestation`),
+  trust: (id: string) => call<TrustResult>(`/api/v1/report/${id}/trust`),
+  digest: (id: string) => call<{ reportId: string; digest: string; canonical: string }>(`/api/v1/report/${id}/digest`),
+  badgeUrl: (host: string) => `${API_BASE}/api/v1/badge/${host}.svg`,
   startScan: (url: string, authorized: boolean) =>
     call<ScanStatus & { deduped: boolean }>("/api/v1/scan", { method: "POST", body: JSON.stringify({ url, authorized }) }),
   scan: (id: string) => call<ScanStatus>(`/api/v1/scan/${id}`),
@@ -173,4 +203,5 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   disclosure: "Information disclosure",
   policies: "Security policies",
   redirects: "Redirects",
+  scripts: "Third-party scripts",
 };

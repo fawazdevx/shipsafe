@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import time
 from typing import Any
 
@@ -20,14 +21,23 @@ class ApiError(Exception):
 
 
 class ShipSafeClient:
-    def __init__(self, base_url: str, *, timeout: float = 15.0, transport: httpx.AsyncBaseTransport | None = None):
+    def __init__(self, base_url: str, *, timeout: float = 15.0, transport: httpx.AsyncBaseTransport | None = None,
+                 internal_token: str | None = None):
         self._http = httpx.AsyncClient(base_url=base_url, timeout=timeout, transport=transport,
-                                       headers={"User-Agent": "ShipSafe-Agent/1.0"})
+                                       headers={"User-Agent": "ShipSafe-Agent/1.1"})
+        # Shared with the API inside the container (deploy/start.sh); lets the API rate-limit per chat user.
+        self._token = internal_token if internal_token is not None else os.environ.get("SHIPSAFE_INTERNAL_TOKEN", "")
 
     async def aclose(self) -> None:
         await self._http.aclose()
 
-    async def _call(self, method: str, path: str, **kw: Any) -> dict[str, Any]:
+    def _for(self, user: str | None) -> dict[str, str]:
+        if not user or len(self._token) < 24:
+            return {}
+        return {"Authorization": f"Bearer {self._token}", "X-ShipSafe-Client": user[:120]}
+
+    async def _call(self, method: str, path: str, *, user: str | None = None, **kw: Any) -> dict[str, Any]:
+        kw["headers"] = {**kw.get("headers", {}), **self._for(user)}
         try:
             r = await self._http.request(method, path, **kw)
         except httpx.TimeoutException as e:
@@ -48,9 +58,9 @@ class ShipSafeClient:
     async def health(self) -> dict[str, Any]:
         return await self._call("GET", "/api/v1/health")
 
-    async def start_scan(self, url: str) -> dict[str, Any]:
+    async def start_scan(self, url: str, *, fresh: bool = False, user: str | None = None) -> dict[str, Any]:
         # authorized=True is sent only after the user replied YES to the explicit authorization prompt.
-        return await self._call("POST", "/api/v1/scan", json={"url": url, "authorized": True})
+        return await self._call("POST", "/api/v1/scan", json={"url": url, "authorized": True, "fresh": fresh}, user=user)
 
     async def scan_status(self, scan_id: str) -> dict[str, Any]:
         return await self._call("GET", f"/api/v1/scan/{scan_id}")
@@ -60,7 +70,8 @@ class ShipSafeClient:
         deadline = time.monotonic() + timeout
         while True:
             st = await self.scan_status(scan_id)
-            if st.get("status") in ("done", "failed"):
+            # The API reports a failed scan as "error"; "failed" is accepted too.
+            if st.get("status") in ("done", "error", "failed"):
                 return st
             if time.monotonic() >= deadline:
                 raise ApiError("timeout", "The assessment is taking longer than expected.")
@@ -76,3 +87,15 @@ class ShipSafeClient:
     async def ask(self, report_id: str, question: str, history: list[dict[str, str]]) -> dict[str, Any]:
         return await self._call("POST", f"/api/v1/report/{report_id}/ask",
                                 json={"question": question, "history": history}, timeout=75.0)
+
+    async def trust(self, url: str, *, user: str | None = None) -> dict[str, Any]:
+        return await self._call("POST", "/api/v1/trust", json={"url": url}, user=user, timeout=90.0)
+
+    async def digest(self, report_id: str) -> dict[str, Any]:
+        return await self._call("GET", f"/api/v1/report/{report_id}/digest")
+
+    async def attest(self, report_id: str, signer: str, signature: str) -> dict[str, Any]:
+        return await self._call("POST", f"/api/v1/report/{report_id}/attestation", json={"signer": signer, "signature": signature})
+
+    async def diff(self, from_id: str, to_id: str) -> dict[str, Any]:
+        return await self._call("GET", "/api/v1/diff", params={"from": from_id, "to": to_id})

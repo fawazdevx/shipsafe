@@ -16,5 +16,8 @@
   },
   "peerDependencies": {
     "typescript": "^7"
+  },
+  "dependencies": {
+    "@noble/curves": "^2.5.0"
   }
 }

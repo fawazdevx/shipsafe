@@ -26,7 +26,17 @@ def report_link(web_url: str, report_id: str) -> str | None:
     return f"{web_url}/report/{report_id}" if web_url else None
 
 
-def format_report(report: dict[str, Any], analysis: dict[str, Any] | None, web_url: str = "") -> str:
+def verify_link(web_url: str, report_id: str) -> str | None:
+    return f"{web_url}/verify/{report_id}" if web_url else None
+
+
+def signed_line(web_url: str, report_id: str, signer: str) -> str:
+    link = verify_link(web_url, report_id)
+    where = f" Verify it: {link}" if link else f" Signer: `{signer}`"
+    return f"Signed with ShipSafe's Fetch.ai agent key.{where}"
+
+
+def format_report(report: dict[str, Any], analysis: dict[str, Any] | None, web_url: str = "", signer: str | None = None) -> str:
     host = report.get("hostname") or report.get("target", "the site")
     score = report.get("score")
     grade = report.get("grade", "?")
@@ -79,6 +89,40 @@ def format_report(report: dict[str, Any], analysis: dict[str, Any] | None, web_u
     if link:
         lines.append(f"Full report: {link}")
     lines.append(f"Report id: `{report.get('id')}`")
+    if signer:
+        lines.append(signed_line(web_url, report.get("id", ""), signer))
     lines.append("Passive configuration check only: no exploit testing, not a penetration test.")
-    lines.append("Ask me a follow-up, for example \"how do I fix the CSP?\", or send another domain.")
+    lines.append("Ask me a follow-up, say **rescan** after you fix something, or **watch** to have me check this site daily.")
+    return "\n".join(lines)
+
+
+def _items(items: list[dict[str, Any]], limit: int = 6) -> list[str]:
+    out = [f"- [{i.get('severity', 'info').upper()}] {i.get('title')} — `{i.get('id')}`" for i in items[:limit]]
+    if len(items) > limit:
+        out.append(f"- …and {len(items) - limit} more")
+    return out
+
+
+def format_diff(diff: dict[str, Any], web_url: str = "", heading: str | None = None) -> str:
+    """Before/after of two real reports. Every line comes from the API's deterministic diff."""
+    host = diff.get("hostname", "the site")
+    before, after, change = diff.get("scoreBefore"), diff.get("scoreAfter"), diff.get("scoreChange")
+    lines = [heading or f"**What changed on {host}**", ""]
+    if change is None:
+        lines.append(f"Grade {diff.get('gradeBefore')} → {diff.get('gradeAfter')}")
+    else:
+        sign = "+" if change > 0 else ""
+        lines.append(f"Score {before} → **{after}** ({sign}{change}) · grade {diff.get('gradeBefore')} → **{diff.get('gradeAfter')}**")
+    fixed, regressed, still = diff.get("fixed", []), diff.get("regressed", []), diff.get("stillFailing", [])
+    if fixed:
+        lines += ["", f"**Fixed ({len(fixed)})**"] + _items(fixed)
+    if regressed:
+        lines += ["", f"**Got worse ({len(regressed)})**"] + _items(regressed)
+    if still:
+        lines += ["", f"**Still open ({len(still)})**"] + _items(still)
+    if not (fixed or regressed or still):
+        lines += ["", "No check changed state."]
+    link = report_link(web_url, diff.get("to", ""))
+    if link:
+        lines += ["", f"New report: {link}"]
     return "\n".join(lines)

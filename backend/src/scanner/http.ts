@@ -162,7 +162,8 @@ export class SafeClient {
   }
 
   /** Follow redirects by hand, re-validating every destination. */
-  async chain(start: URL): Promise<ChainResult> {
+  /** `wantBody` keeps response bodies (size-capped) so the final page's HTML can be read without another request. */
+  async chain(start: URL, wantBody = false): Promise<ChainResult> {
     const hops: RedirectHop[] = [];
     const responses: FetchResult[] = [];
     const seen = new Set<string>();
@@ -174,7 +175,7 @@ export class SafeClient {
       seen.add(current.href);
       let res: FetchResult;
       try {
-        res = await this.get(current);
+        res = await this.get(current, wantBody);
       } catch (e) {
         const err = e as Error & { code?: string };
         const blocked = e instanceof TargetError && i > 0;

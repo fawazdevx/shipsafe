@@ -12,14 +12,20 @@ import time
 from typing import Any, Awaitable, Callable, Protocol
 
 from .client import ApiError
-from .format import format_report
+from .format import format_diff, format_report, signed_line
 
 AUTH_TTL = 600
 SCAN_TIMEOUT = 90.0
 SEEN_LIMIT = 50
 HISTORY_LIMIT = 6
+MAX_WATCHES = 3
+MAX_AUTHORIZED = 20
+WATCH_INTERVAL = 24 * 3600
+MIN_WATCH_INTERVAL = 3600
 
 Send = Callable[[str], Awaitable[None]]
+# digest hex -> (signer address, bech32 signature); the agent's own Fetch.ai identity.
+Signer = Callable[[str], tuple[str, str]]
 
 # Words that look like hostnames but are file names or tech names.
 NOT_TLDS = {"js", "ts", "jsx", "tsx", "json", "txt", "html", "htm", "css", "scss", "yml", "yaml", "toml", "lock", "env", "log", "md"}
@@ -40,6 +46,10 @@ SCAN_INTENT = re.compile(r"\b(scan|check|assess|audit|test|analy[sz]e|review|loo
 URL_RE = re.compile(r"https?://[^\s<>\"'`)]+", re.I)
 HOST_RE = re.compile(r"(?<![\w@.-])((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62})(?::(\d+))?(/[^\s<>\"'`)]*)?", re.I)
 IPV4_RE = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b")
+RESCAN_RE = re.compile(r"\b(re-?scan|scan (?:it |this )?again|check (?:it |this )?again|i(?:'ve| have)? fixed|fixed (?:it|that|them|this)|verify (?:the |my )?fix(?:es)?)\b", re.I)
+WATCH_RE = re.compile(r"^(?:please\s+)?(?:watch|monitor|keep an eye on)\b", re.I)
+UNWATCH_RE = re.compile(r"\b(?:stop|cancel|end)\s+(?:watching|monitoring)\b|^unwatch\b", re.I)
+WATCH_LIST = {"watches", "my watches", "list watches", "what are you watching", "what are you watching?", "watching"}
 
 INTRO = (
     "Hi, I'm **ShipSafe**. I run a passive security configuration check on a website you own: HTTPS, the TLS "
@@ -56,6 +66,9 @@ class Api(Protocol):
     async def report(self, report_id: str) -> dict[str, Any]: ...
     async def analyze(self, report_id: str, stack: str | None) -> dict[str, Any]: ...
     async def ask(self, report_id: str, question: str, history: list[dict[str, str]]) -> dict[str, Any]: ...
+    async def digest(self, report_id: str) -> dict[str, Any]: ...
+    async def attest(self, report_id: str, signer: str, signature: str) -> dict[str, Any]: ...
+    async def diff(self, from_id: str, to_id: str) -> dict[str, Any]: ...
 
 
 def extract_target(text: str) -> tuple[str | None, str | None]:
@@ -126,11 +139,14 @@ def error_reply(e: ApiError) -> str:
 class Conversation:
     """Handles one incoming text for one sender. `state` is a plain dict persisted by the caller."""
 
-    def __init__(self, api: Api, web_url: str = "", *, now: Callable[[], float] = time.time, scan_timeout: float = SCAN_TIMEOUT):
+    def __init__(self, api: Api, web_url: str = "", *, now: Callable[[], float] = time.time, scan_timeout: float = SCAN_TIMEOUT,
+                 signer: Signer | None = None, watch_interval: float = WATCH_INTERVAL):
         self.api = api
         self.web_url = web_url
         self.now = now
         self.scan_timeout = scan_timeout
+        self.signer = signer
+        self.watch_interval = max(MIN_WATCH_INTERVAL, watch_interval)
 
     @staticmethod
     def seen(state: dict[str, Any], msg_id: str) -> bool:
@@ -142,7 +158,7 @@ class Conversation:
         del ids[:-SEEN_LIMIT]
         return False
 
-    async def handle(self, text: str, state: dict[str, Any], send: Send) -> None:
+    async def handle(self, text: str, state: dict[str, Any], send: Send, user: str | None = None) -> None:
         # ASI:One forwards the user's @mention with the text ("@agent1q… YES"); mentions are addressing, not content.
         t = strip_mentions(text)
         low = _norm(t)
@@ -171,7 +187,8 @@ class Conversation:
         if pending:
             if low in YES or (low.startswith("yes") and not target):
                 state.pop("pending", None)
-                await self._scan(pending["target"], state, send)
+                self._authorize(state, pending["host"])
+                await self._scan(pending["target"], state, send, user, watch=bool(pending.get("watch")))
                 return
             if low in NO:
                 state.pop("pending", None)
@@ -183,6 +200,20 @@ class Conversation:
 
         if problem:
             await send(problem)
+            return
+
+        if UNWATCH_RE.search(t):
+            await self._unwatch(target, state, send)
+            return
+        if low in WATCH_LIST:
+            await self._list_watches(state, send)
+            return
+        if WATCH_RE.match(t):
+            await self._watch(target, state, send, user)
+            return
+        last_target = state.get("report_target")
+        if RESCAN_RE.search(t) and last_target and (not target or host_of(target) == state.get("report_host")):
+            await self._scan(last_target, state, send, user, previous=state.get("report_id"))
             return
 
         if target and (not state.get("report_id") or SCAN_INTENT.search(t) or len(t.split()) <= 2 or URL_RE.search(t)):
@@ -207,10 +238,31 @@ class Conversation:
 
         await send("Send me the domain of a website you own, for example `example.com`, and I'll check its security configuration.")
 
-    async def _scan(self, target: str, state: dict[str, Any], send: Send) -> None:
+    @staticmethod
+    def _authorize(state: dict[str, Any], host: str) -> None:
+        """Remember hosts this sender confirmed authorization for, so rescans and watches don't ask again."""
+        hosts: list[str] = state.setdefault("authorized", [])
+        if host not in hosts:
+            hosts.append(host)
+        del hosts[:-MAX_AUTHORIZED]
+
+    async def _attest(self, report_id: str) -> str | None:
+        """Sign the report's canonical digest with the agent key and store it. Returns the signer, or None."""
+        if not self.signer:
+            return None
+        try:
+            d = await self.api.digest(report_id)
+            signer, signature = self.signer(str(d["digest"]))
+            await self.api.attest(report_id, signer, signature)
+            return signer
+        except Exception:  # the report stands unsigned; never claim a signature that was not stored
+            return None
+
+    async def _scan(self, target: str, state: dict[str, Any], send: Send, user: str | None = None, *,
+                    previous: str | None = None, watch: bool = False) -> None:
         host = host_of(target)
         try:
-            started = await self.api.start_scan(target)
+            started = await self.api.start_scan(target, fresh=previous is not None, user=user)
         except ApiError as e:
             await send(error_reply(e))
             return
@@ -220,10 +272,13 @@ class Conversation:
             return
         state["scanning"] = {"host": host, "scan_id": scan_id, "at": self.now()}
         reused = " (reusing an assessment of the same site from the last minute)" if started.get("deduped") else ""
-        await send(f"Authorized. Assessing **{host}** now{reused}. This usually takes a few seconds.")
+        if previous:
+            await send(f"Rescanning **{host}** to check your fixes. This usually takes a few seconds.")
+        else:
+            await send(f"Authorized. Assessing **{host}** now{reused}. This usually takes a few seconds.")
         try:
             st = await self.api.wait(scan_id, timeout=self.scan_timeout)
-            if st.get("status") == "failed":
+            if st.get("status") in ("error", "failed"):
                 err = st.get("error") or {}
                 await send(error_reply(ApiError(str(err.get("code", "scan_failed")), str(err.get("message", "The scan failed.")))))
                 return
@@ -243,10 +298,27 @@ class Conversation:
             analysis = await self.api.analyze(report["id"], state.get("stack"))
         except ApiError:
             analysis = None  # the report stands without the analyst
+        signer = await self._attest(report["id"])
         state["report_id"] = report["id"]
         state["report_host"] = host
+        state["report_target"] = target
         state["history"] = []
-        await send(format_report(report, analysis, self.web_url))
+        if previous:
+            try:
+                diff = await self.api.diff(previous, report["id"])
+            except ApiError:
+                diff = None
+            if diff:
+                text = format_diff(diff, self.web_url, heading=f"**Rescan of {host}**")
+                if signer:
+                    text += "\n" + signed_line(self.web_url, report["id"], signer)
+                await send(text)
+            else:
+                await send(format_report(report, analysis, self.web_url, signer))
+        else:
+            await send(format_report(report, analysis, self.web_url, signer))
+        if watch:
+            await self._add_watch(target, report["id"], state, send)
 
     async def _ask(self, question: str, state: dict[str, Any], send: Send) -> None:
         history: list[dict[str, str]] = state.get("history", [])
@@ -265,3 +337,104 @@ class Conversation:
         history += [{"role": "user", "content": question[:1000]}, {"role": "assistant", "content": answer[:2000]}]
         state["history"] = history[-HISTORY_LIMIT:]
         await send(answer)
+
+    # ---------- watch ----------
+
+    def _hours(self) -> str:
+        h = self.watch_interval / 3600
+        return "day" if h == 24 else f"{h:g} hours"
+
+    async def _add_watch(self, target: str, baseline: str, state: dict[str, Any], send: Send) -> None:
+        host = host_of(target)
+        watches: list[dict[str, Any]] = state.setdefault("watches", [])
+        if any(w["host"] == host for w in watches):
+            return
+        if len(watches) >= MAX_WATCHES:
+            await send(f"You already have {MAX_WATCHES} watched sites, the most I keep per person. Say **stop watching <site>** to free one.")
+            return
+        now = self.now()
+        watches.append({"target": target, "host": host, "baseline": baseline, "added": now, "last": now})
+        await send(
+            f"Watching **{host}**. I'll rescan it once a {self._hours()} and message you only if it gets worse: the score drops "
+            f"or a check starts failing. Say **stop watching {host}** to stop."
+        )
+
+    async def _watch(self, target: str | None, state: dict[str, Any], send: Send, user: str | None) -> None:
+        target = target or state.get("report_target")
+        if not target:
+            await send("Tell me which site to watch, for example `watch example.com`.")
+            return
+        host = host_of(target)
+        watches = state.get("watches", [])
+        if any(w["host"] == host for w in watches):
+            await send(f"I'm already watching **{host}**.")
+            return
+        if len(watches) >= MAX_WATCHES:
+            await send(f"You already have {MAX_WATCHES} watched sites, the most I keep per person. Say **stop watching <site>** to free one.")
+            return
+        if host in state.get("authorized", []):
+            if state.get("report_host") == host and state.get("report_id"):
+                await self._add_watch(state.get("report_target") or target, state["report_id"], state, send)
+            else:
+                await self._scan(target, state, send, user, watch=True)
+            return
+        state["pending"] = {"target": target, "host": host, "at": self.now(), "watch": True}
+        await send(
+            f"I can watch **{host}**: a passive configuration check once a {self._hours()}, the same few GET requests as a normal scan. "
+            f"Only watch sites you own or are authorized to test. Reply **YES** to confirm you're authorized for **{host}**, or **NO** to cancel."
+        )
+
+    async def _unwatch(self, target: str | None, state: dict[str, Any], send: Send) -> None:
+        watches: list[dict[str, Any]] = state.get("watches", [])
+        if not watches:
+            await send("I'm not watching any site for you.")
+            return
+        if target:
+            host = host_of(target)
+        elif len(watches) == 1:
+            host = watches[0]["host"]
+        else:
+            await send("Which one? " + ", ".join(f"**{w['host']}**" for w in watches) + ". Say **stop watching <site>**.")
+            return
+        kept = [w for w in watches if w["host"] != host]
+        if len(kept) == len(watches):
+            await send(f"I'm not watching **{host}**.")
+            return
+        state["watches"] = kept
+        await send(f"Stopped watching **{host}**.")
+
+    async def _list_watches(self, state: dict[str, Any], send: Send) -> None:
+        watches = state.get("watches", [])
+        if not watches:
+            await send("I'm not watching any site for you. Say `watch example.com` to start.")
+            return
+        await send("Watching: " + ", ".join(f"**{w['host']}**" for w in watches) + f". I rescan each once a {self._hours()}.")
+
+    def due(self, watch: dict[str, Any]) -> bool:
+        return self.now() - float(watch.get("last", watch.get("added", 0))) >= self.watch_interval
+
+    async def check_watch(self, watch: dict[str, Any], user: str | None = None) -> str | None:
+        """Rescan one watched site. Returns an alert to send only when it got worse; updates the watch in place."""
+        host = watch["host"]
+        watch["last"] = self.now()
+        try:
+            started = await self.api.start_scan(watch["target"], fresh=True, user=user)
+            st = await self.api.wait(str(started.get("scanId")), timeout=self.scan_timeout)
+            if st.get("status") != "done":
+                return None  # a failed check is not evidence the site got worse
+            new_id = str(st.get("reportId") or started.get("scanId"))
+        except ApiError:
+            return None
+        try:
+            diff = await self.api.diff(str(watch["baseline"]), new_id)
+        except ApiError:
+            watch["baseline"] = new_id  # baseline gone (e.g. storage reset): start again from this report
+            return None
+        signer = await self._attest(new_id)
+        watch["baseline"] = new_id
+        if not diff.get("regression"):
+            return None
+        text = format_diff(diff, self.web_url, heading=f"⚠️ **ShipSafe watch: {host} got worse**")
+        if signer:
+            text += "\n" + signed_line(self.web_url, new_id, signer)
+        return text + f"\n\nSay **rescan** after fixing it, or **stop watching {host}** to stop these alerts."
