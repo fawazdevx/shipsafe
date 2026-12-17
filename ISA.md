@@ -1,7 +1,7 @@
 ---
 project: ShipSafe
 phase: climbing
-progress: 39/47
+progress: 40/47
 isa_format: lean
 principal_stated_goal: "Build and ship ShipSafe, a functional AI-powered website security assessment agent ... that can be hired and used directly through ASI:One." (full spec pasted 2026-12-15, Merry Shipmas 2026 · Fetch.ai Main Challenge + Nebius Power-Up)
 ---
@@ -81,7 +81,7 @@ A judge watches the agent actually connect to a real site, sees a real missing h
 - [x] ISC-36 The new `scripts` category (weight 10) leaves the score of a site with no third-party scripts unchanged. Falsifier: example.com fixture score before and after. Evidence: scripts.test.ts score-equality test; live example.com still 60/D on 2026-12-17.
 
 ### F9 Trust oracle
-- [ ] ISC-37 The agent publishes a typed TrustCheck protocol (request: url; response: verdict, score, grade, reasons, report id, report URL, signature) on Agentverse beside chat. Falsifier: probe agent sends TrustCheckRequest through Agentverse and gets a response. Status: protocol + handler built and unit-tested; local Bureau e2e passed; the run through Agentverse is owed after the Railway agent is back up.
+- [x] ISC-37 The agent publishes a typed TrustCheck protocol (request: url; response: verdict, score, grade, reasons, report id, report URL, signature) on Agentverse beside chat. Falsifier: probe agent sends TrustCheckRequest through Agentverse and gets a response. Status: protocol + handler built and unit-tested; local Bureau e2e passed; the run through Agentverse is owed after the Railway agent is back up.
 - [x] ISC-38 The verdict is a pure function of the report: stop on any failed critical/high or grade F/Incomplete, caution on grade C/D or any failed medium, go otherwise. Falsifier: table test. Evidence: backend/tests/trust.test.ts verdict table (8 cases).
 - [x] ISC-39 Trust checks reuse a report under 1 h old, else run one fresh passive scan; failures return verdict `unknown` with the reason, never a guess. Falsifier: tests. Evidence: tests/trust_api.test.ts reuse within 1 h (1 scan for 2 calls), failing scan -> unknown with ECONNREFUSED.
 
@@ -153,5 +153,5 @@ A judge watches the agent actually connect to a real site, sees a real missing h
 - 2026-12-16 self-scan of ship-safe.netlify.app scored 75/C (missing CSP, XFO, Referrer, Permissions, COOP, CORP, security.txt; X-Powered-By shown): netlify.toml headers never reached Next-rendered pages. Fix: headers in next.config.ts, nonce CSP in src/proxy.ts (Cache Components off; the Next CSP guide says PPR cannot carry nonces), security.txt. Checked: ShipSafe's own header rules pass 9/9 on the new build's real response. Live rescan owed after deploy.
 - 2026-12-17 trust layer built: scripts check (F8), TrustCheck protocol, signed attestations with the agent key, /verify page, badge, rescan+diff, watch alerts, ShopperBot. backend bun test 146/146, agent pytest 50/50, frontend build ok. Found and fixed an existing bug: the agent waited for status "failed" but the API says "error", so failed scans waited 90 s and reported a timeout. Also: every ASI:One user shared one rate limit (all agent calls come from one IP); now a per-boot internal token lets the agent name the user.
 - 2026-12-17 landing page reworked around the agent story (hero: real ShopperBot verdicts; sections: ask/verdict/verify, for agents with the protocol, for site owners with scan form, rescan, watch, badge). Build passes; contrast 70/70 with the new verified-on-page pair; served HTML has every section. Not seen in a browser.
-- 2026-12-17 live ShopperBot vs Railway agent: no answers. Cause 1 (fixed): ShopperBot registered a 127.0.0.1 endpoint the hosted agent cannot reach; added --mailbox (own Agentverse mailbox, connected OK). Cause 2 (open): no trust report reached the hosted API and the Almanac entry still shows the 2026-12-16 10:40 registration, so the hosted agent is not processing mailbox messages; needs the Railway agent log.
+- 2026-12-17 ISC-37 closed live: Railway agent (AGENT_SEED_PHRASE applied; log shows "Manifest published successfully: ShipSafeTrustCheck") answered ShopperBot --mailbox over Agentverse: example.com=stop 60/D, github.com=go 95/A, expired.badssl.com=stop Incomplete; all 3 signatures verified by ShopperBot (Identity.verify_digest) and by the hosted API (/attestation valid, signerIsShipSafe, digestMatchesReport); badge for github.com shows signed A 95. Earlier no-answer cause was the seed not reaching the container. ShopperBot now exits after its mailbox delete and ignores replies it did not ask for (a stale redelivered reply was seen and ignored on rerun).
 - Blocked: ISC-20 (Nebius billing does not accept Nigeria; principal asking organizers), ISC-24 ASI:One discovery check, ISC-30 (principal deploys).

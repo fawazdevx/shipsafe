@@ -32,6 +32,18 @@ import httpx  # noqa: E402
 from shipsafe_agent.trust import TrustCheckRequest, TrustCheckResponse, trust_protocol  # noqa: E402
 
 DEADLINE = 200
+
+
+def host_of(url: str) -> str:
+    u = url.strip().lower()
+    u = u.split("://", 1)[-1]
+    return u.split("/", 1)[0].split("?", 1)[0].rstrip(".")
+
+
+def finish(code: int) -> None:
+    """Exit at once. sys.exit inside the agent loop triggers a page of uagents shutdown noise after the result."""
+    sys.stdout.flush()
+    os._exit(code)
 # A public demo identity: it holds nothing and only receives verdicts. Override with SHOPPERBOT_SEED.
 DEMO_SEED = "shipsafe shopperbot demo agent, public seed, holds nothing"
 
@@ -74,10 +86,15 @@ def build(shipsafe: str, urls: list[str], *, port: int = 8003, endpoint: bool = 
         bot = Agent(name="shopperbot-demo", seed=secrets.token_hex(32), port=port,
                     endpoint=[f"http://127.0.0.1:{port}/submit"] if endpoint else None, enable_agent_inspector=False)
     proto = trust_protocol()
-    state: dict = {"answers": 0, "start": None, "results": []}
+    state: dict = {"answers": 0, "start": None, "results": [], "pending": {host_of(u) for u in urls}, "done": False}
 
     @proto.on_message(TrustCheckResponse)
     async def on_verdict(ctx: Context, sender: str, r: TrustCheckResponse):
+        key = host_of(r.url)
+        if sender != shipsafe or key not in state["pending"]:
+            ctx.logger.info(f"ignoring a reply this run did not ask for ({r.url})")
+            return
+        state["pending"].discard(key)
         signed = signature_ok(r, shipsafe)
         verdict = r.verdict if signed else "unknown"
         print(f"\n=== {r.url} ===", flush=True)
@@ -93,7 +110,7 @@ def build(shipsafe: str, urls: list[str], *, port: int = 8003, endpoint: bool = 
         if state["answers"] >= len(urls):
             summary = ", ".join(f"{u}={v}{'' if s else '(unsigned)'}" for u, v, s in state["results"])
             print(f"\nSHOPPERBOT RESULT: {len(urls)} checked; {summary}", flush=True)
-            sys.exit(0)
+            state["done"] = True  # exit from the interval, after this message is removed from the mailbox
 
     bot.include(proto)
 
@@ -102,18 +119,20 @@ def build(shipsafe: str, urls: list[str], *, port: int = 8003, endpoint: bool = 
         if mailbox:
             await asyncio.sleep(3)  # let the local server come up before /connect
             if not await connect_mailbox(port):
-                sys.exit(1)
+                finish(1)
             await asyncio.sleep(5)  # registration settles before ShipSafe tries to reply
         state["start"] = datetime.now(timezone.utc)
         for url in urls:
             print(f"ShopperBot: about to check out on {url}; asking ShipSafe first…", flush=True)
             await ctx.send(shipsafe, TrustCheckRequest(url=url))
 
-    @bot.on_interval(period=5.0)
+    @bot.on_interval(period=1.0)
     async def deadline(ctx: Context):
+        if state["done"]:
+            finish(0)
         if state["start"] and (datetime.now(timezone.utc) - state["start"]).total_seconds() > DEADLINE:
             print(f"SHOPPERBOT RESULT: timed out with {state['answers']} of {len(urls)} answers", flush=True)
-            sys.exit(1)
+            finish(1)
 
     return bot
 
