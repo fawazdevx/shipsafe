@@ -34,6 +34,10 @@ class TrustCheckResponse(Model):
 
 The verdict comes from fixed rules over a passive scan, never from an AI model. It is signed with this agent's key: check it with `Identity.verify_digest(signer, bytes.fromhex(digest), signature)` from `uagents_core.identity`, or open `verify_url`.
 
+## For people: ask before you buy
+
+In ASI:One, ask **"is shop.com safe to buy from?"** or **"can I trust shop.com?"**. ShipSafe replies with the same signed go / caution / stop verdict, the reasons, and a link to verify the signature. It judges the site's security setup, not whether the seller is honest.
+
 ## For site owners: chat
 
 Send the domain of a website you own and confirm you're authorized. ShipSafe runs a passive check and replies with a score and grade, the top issues with the evidence it saw, and copy-paste fixes for your stack (Next.js, React, Node, Express, NestJS, FastAPI, nginx, Vercel). Then:

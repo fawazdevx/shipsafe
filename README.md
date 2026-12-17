@@ -180,6 +180,7 @@ How it behaves:
 6. Every report it returns is signed with the agent's key (see the feature table at the top).
 7. "rescan" / "I fixed it" runs a fresh scan of the last site and replies with the before/after diff.
 8. "watch <site>" (after authorization) adds a watch, at most 3 per user; the agent rescans every 24 hours (`WATCH_INTERVAL_SECONDS`, never under 1 hour) and messages you only when it got worse. "stop watching <site>" and "my watches" manage them.
+9. "is shop.com safe to buy from?", "can I trust x.com" or "trust check x.com" gets the signed go / caution / stop verdict straight away, with no YES: it is the same visitor-level passive check TrustCheck runs, and the reply says it judges security setup, not whether the seller is honest.
 
 It also speaks **ShipSafeTrustCheck 1.0.0** for other agents (`agent/shipsafe_agent/trust.py`). Try it with the demo shopping agent:
 

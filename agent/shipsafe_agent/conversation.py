@@ -12,7 +12,7 @@ import time
 from typing import Any, Awaitable, Callable, Protocol
 
 from .client import ApiError
-from .format import format_diff, format_report, signed_line
+from .format import format_diff, format_report, format_trust, signed_line
 
 AUTH_TTL = 600
 SCAN_TIMEOUT = 90.0
@@ -48,6 +48,14 @@ HOST_RE = re.compile(r"(?<![\w@.-])((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[
 IPV4_RE = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b")
 RESCAN_RE = re.compile(r"\b(re-?scan|scan (?:it |this )?again|check (?:it |this )?again|i(?:'ve| have)? fixed|fixed (?:it|that|them|this)|verify (?:the |my )?fix(?:es)?)\b", re.I)
 WATCH_RE = re.compile(r"^(?:please\s+)?(?:watch|monitor|keep an eye on)\b", re.I)
+# A visitor question about a site (is it safe to buy from, can I trust it): answered with the signed trust verdict,
+# the same passive visitor-level check other agents get through ShipSafeTrustCheck, so it needs no ownership YES.
+TRUST_RE = re.compile(
+    r"\b(?:is|are)\b.{0,80}?\b(?:safe|trustworthy|legit|legitimate|secure enough)\b"
+    r"|\bcan (?:i|we|you) trust\b|\bshould (?:i|we) (?:trust|buy|pay|shop|order|sign up)\b"
+    r"|\bsafe to (?:buy|shop|pay|order|use|sign up|log ?in|enter|visit)\b|\btrust ?check\b",
+    re.I,
+)
 UNWATCH_RE = re.compile(r"\b(?:stop|cancel|end)\s+(?:watching|monitoring)\b|^unwatch\b", re.I)
 WATCH_LIST = {"watches", "my watches", "list watches", "what are you watching", "what are you watching?", "watching"}
 
@@ -55,7 +63,9 @@ INTRO = (
     "Hi, I'm **ShipSafe**. I run a passive security configuration check on a website you own: HTTPS, the TLS "
     "certificate, security headers, cookie flags, information disclosure and redirects. Every finding comes from a "
     "real check with the evidence it saw, and I give you copy-paste fixes for your stack.\n\n"
-    "Send me a domain, for example `example.com`. I'll ask you to confirm you're authorized to assess it before I start."
+    "Send me a domain, for example `example.com`. I'll ask you to confirm you're authorized to assess it before I start.\n\n"
+    "About to buy from or sign up on a site you don't own? Ask **is shop.com safe to buy from?** and I'll give you a signed "
+    "**go / caution / stop** verdict from the same passive check."
 )
 
 
@@ -211,6 +221,9 @@ class Conversation:
         if WATCH_RE.match(t):
             await self._watch(target, state, send, user)
             return
+        if target and TRUST_RE.search(t) and not RESCAN_RE.search(t):
+            await self._trust(target, send, user)
+            return
         last_target = state.get("report_target")
         if RESCAN_RE.search(t) and last_target and (not target or host_of(target) == state.get("report_host")):
             await self._scan(last_target, state, send, user, previous=state.get("report_id"))
@@ -237,6 +250,14 @@ class Conversation:
             return
 
         await send("Send me the domain of a website you own, for example `example.com`, and I'll check its security configuration.")
+
+    async def _trust(self, target: str, send: Send, user: str | None) -> None:
+        from .trust import trust_check  # uagents models live there; imported late so this module stays uAgents-free
+
+        host = host_of(target)
+        await send(f"Checking **{host}** the way a visitor's browser would (a few normal requests, no exploits). This takes up to a minute…")
+        r = await trust_check(self.api, target, sign=self.signer, web_url=self.web_url, user=user)
+        await send(format_trust(host, r))
 
     @staticmethod
     def _authorize(state: dict[str, Any], host: str) -> None:

@@ -30,6 +30,38 @@ def verify_link(web_url: str, report_id: str) -> str | None:
     return f"{web_url}/verify/{report_id}" if web_url else None
 
 
+VERDICT_LABEL = {
+    "go": "✅ **GO**",
+    "caution": "⚠️ **CAUTION**",
+    "stop": "🛑 **STOP**",
+    "unknown": "❔ **UNKNOWN**",
+}
+VERDICT_MEANING = {
+    "go": "No failed critical, high or medium security checks.",
+    "caution": "Some weak spots. Fine to browse; think twice before entering payment or personal details.",
+    "stop": "A serious security problem. I wouldn't enter payment or personal details here.",
+    "unknown": "I couldn't assess it, so this is no evidence either way. It is not a pass.",
+}
+
+
+def format_trust(host: str, r: Any) -> str:
+    """The chat form of a TrustCheck answer. r is a TrustCheckResponse (or anything with its fields)."""
+    verdict = r.verdict if r.verdict in VERDICT_LABEL else "unknown"
+    score = f" · {r.score}/100 ({r.grade})" if r.score is not None and r.grade else ""
+    lines = [f"**ShipSafe trust check: {host}** → {VERDICT_LABEL[verdict]}{score}", "", VERDICT_MEANING[verdict]]
+    if r.reasons:
+        lines += ["", "Why:"] + [f"- {x}" for x in r.reasons[:5]]
+    lines += ["", "This checks the site's security setup (HTTPS, certificate, headers, cookies, third-party scripts). "
+              "It can't tell you whether the seller is honest or the goods are real."]
+    if r.signature and r.verify_url:
+        lines += ["", f"Signed with ShipSafe's Fetch.ai agent key. Verify it: {r.verify_url}"]
+    elif r.signature:
+        lines += ["", f"Signed with ShipSafe's Fetch.ai agent key ({r.signer})."]
+    if verdict != "unknown":
+        lines += ["", f"Own **{host}**? Say `check {host}` for the full report and fixes."]
+    return "\n".join(lines)
+
+
 def signed_line(web_url: str, report_id: str, signer: str) -> str:
     link = verify_link(web_url, report_id)
     where = f" Verify it: {link}" if link else f" Signer: `{signer}`"

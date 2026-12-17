@@ -218,3 +218,46 @@ async def test_trust_check_never_claims_a_signature_it_failed_to_store():
 
     r = await trust_check(NoAttest(dict(PAYLOAD)), "shop.example", sign=signer, web_url="https://x")
     assert r.signature is None and r.verify_url is None
+
+
+# --- trust questions in chat (ISC-48) ----------------------------------------------------------------
+
+WEB = "https://ship-safe.netlify.app"
+
+
+async def test_visitor_trust_questions_get_the_signed_verdict_without_a_yes():
+    for q in ("is shop.example safe to buy from?", "can I trust shop.example", "trust check shop.example",
+              "should I buy from https://shop.example/checkout", "Is shop.example legit?"):
+        api = FakeTrustApi(dict(PAYLOAD))
+        state: dict = {}
+        out = await run(Conversation(api, WEB, signer=signer), state, q)
+        assert "pending" not in state, q
+        assert "trust check: shop.example" in out[-1] and "STOP" in out[-1] and "40/100 (F)" in out[-1], q
+        assert "polyfill.io" in out[-1]
+        assert "can't tell you whether the seller is honest" in out[-1]
+        assert f"Verify it: {WEB}/verify/r1" in out[-1]
+        assert api.attested == [("r1", ADDR, "sig1test")]
+
+
+async def test_owner_requests_still_ask_for_authorization():
+    api = FakeTrustApi(dict(PAYLOAD))
+    state: dict = {}
+    out = await run(Conversation(api, WEB, signer=signer), state, "check shop.example")
+    assert state["pending"]["host"] == "shop.example" and "YES" in out[-1]
+
+
+async def test_unknown_is_no_evidence_and_claims_no_signature():
+    api = FakeTrustApi(error=ApiError("unreachable", "The site did not answer."))
+    out = await run(Conversation(api, WEB, signer=signer), {}, "is down.example safe?")
+    assert "UNKNOWN" in out[-1] and "not a pass" in out[-1] and "The site did not answer." in out[-1]
+    assert "Signed" not in out[-1] and "check down.example" not in out[-1]
+
+
+async def test_unsigned_verdict_makes_no_signature_claim():
+    out = await run(Conversation(FakeTrustApi(dict(PAYLOAD)), WEB, signer=None), {}, "is shop.example safe to buy from?")
+    assert "STOP" in out[-1] and "Signed" not in out[-1] and "/verify/" not in out[-1]
+
+
+async def test_intro_offers_the_trust_question():
+    out = await run(Conversation(FakeTrustApi(dict(PAYLOAD))), {}, "hi")
+    assert "safe to buy from" in out[-1]

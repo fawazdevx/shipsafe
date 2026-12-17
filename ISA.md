@@ -1,7 +1,7 @@
 ---
 project: ShipSafe
 phase: climbing
-progress: 40/47
+progress: 41/48
 isa_format: lean
 principal_stated_goal: "Build and ship ShipSafe, a functional AI-powered website security assessment agent ... that can be hired and used directly through ASI:One." (full spec pasted 2026-12-15, Merry Shipmas 2026 · Fetch.ai Main Challenge + Nebius Power-Up)
 ---
@@ -83,6 +83,7 @@ A judge watches the agent actually connect to a real site, sees a real missing h
 ### F9 Trust oracle
 - [x] ISC-37 The agent publishes a typed TrustCheck protocol (request: url; response: verdict, score, grade, reasons, report id, report URL, signature) on Agentverse beside chat. Falsifier: probe agent sends TrustCheckRequest through Agentverse and gets a response. Status: protocol + handler built and unit-tested; local Bureau e2e passed; the run through Agentverse is owed after the Railway agent is back up.
 - [x] ISC-38 The verdict is a pure function of the report: stop on any failed critical/high or grade F/Incomplete, caution on grade C/D or any failed medium, go otherwise. Falsifier: table test. Evidence: backend/tests/trust.test.ts verdict table (8 cases).
+- [x] ISC-48 In chat (ASI:One), a visitor question naming a site ("is shop.com safe to buy from?", "can I trust x.com", "trust check x.com") gets the same signed trust verdict as ShipSafeTrustCheck, with no ownership YES, a plain statement that it judges security setup and not seller honesty, a verify link when signed, and `unknown` stated as no evidence; an owner request ("check x.com") still asks for authorization. Falsifier: conversation tests for each phrasing, the owner path, unknown, and unsigned (no signature claim). Evidence: 5 tests in agent/tests/test_trust_features.py (55/55 pass); scripts/chat_trust_probe.py against the live Railway API 2026-12-17: "@agent1qt0… is example.com safe to buy from?" -> STOP 60/D with reason, no YES asked; "can I trust github.com?" -> GO 95/A. Owed: the same question in ASI:One after redeploy.
 - [x] ISC-39 Trust checks reuse a report under 1 h old, else run one fresh passive scan; failures return verdict `unknown` with the reason, never a guess. Falsifier: tests. Evidence: tests/trust_api.test.ts reuse within 1 h (1 scan for 2 calls), failing scan -> unknown with ECONNREFUSED.
 
 ### F10 Signed attestations
