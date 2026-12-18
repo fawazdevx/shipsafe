@@ -5,12 +5,27 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Loader2, Lock } from "lucide-react";
 import { api, ApiError, checkUrl } from "@/lib/api";
 
+/** Public demo targets the API scans without an ownership confirmation (mirror of DEMO_HOSTS in backend/src/server.ts). */
+const DEMO_HOSTS = ["example.com", "github.com", "expired.badssl.com"];
+
 export default function ScanForm() {
   const router = useRouter();
   const [url, setUrl] = useState("");
   const [authorized, setAuthorized] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  async function demo(host: string) {
+    setError(null);
+    setBusy(true);
+    try {
+      const s = await api.startScan(host, false, true);
+      router.push(`/report/${s.scanId}`);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      setBusy(false);
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -73,6 +88,20 @@ export default function ScanForm() {
         />
         <span>I own this website or am authorized to assess it. ShipSafe sends a few ordinary, non-invasive requests.</span>
       </label>
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-left text-sm text-muted">
+        <span>No site to hand? One-click demo scan:</span>
+        {DEMO_HOSTS.map((h) => (
+          <button
+            key={h}
+            type="button"
+            disabled={busy}
+            onClick={() => demo(h)}
+            className="rounded-full border border-line-2 px-3 py-1 font-mono text-xs text-ink transition hover:bg-panel disabled:opacity-60"
+          >
+            {h}
+          </button>
+        ))}
+      </div>
       <p id="scan-error" role="alert" className="mt-2 min-h-5 text-sm text-danger">
         {error}
       </p>

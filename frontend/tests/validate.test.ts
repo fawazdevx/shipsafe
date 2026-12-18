@@ -18,7 +18,7 @@ describe("client URL validation", () => {
 
 test("every supported stack and category has a label", () => {
   expect(STACKS.map((s) => s.id)).toEqual(["nextjs", "react", "node", "express", "nestjs", "fastapi", "nginx", "vercel"]);
-  expect(Object.keys(CATEGORY_LABELS)).toHaveLength(7);
+  expect(Object.keys(CATEGORY_LABELS)).toHaveLength(8);
 });
 
 import { apiBase } from "../src/lib/api";

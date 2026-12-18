@@ -152,8 +152,8 @@ export const api = {
   trust: (id: string) => call<TrustResult>(`/api/v1/report/${id}/trust`),
   digest: (id: string) => call<{ reportId: string; digest: string; canonical: string }>(`/api/v1/report/${id}/digest`),
   badgeUrl: (host: string) => `${API_BASE}/api/v1/badge/${host}.svg`,
-  startScan: (url: string, authorized: boolean) =>
-    call<ScanStatus & { deduped: boolean }>("/api/v1/scan", { method: "POST", body: JSON.stringify({ url, authorized }) }),
+  startScan: (url: string, authorized: boolean, demo = false) =>
+    call<ScanStatus & { deduped: boolean }>("/api/v1/scan", { method: "POST", body: JSON.stringify({ url, authorized, demo }) }),
   scan: (id: string) => call<ScanStatus>(`/api/v1/scan/${id}`),
   report: (id: string) => call<Report>(`/api/v1/report/${id}`),
   analyze: (id: string, stack?: string) =>

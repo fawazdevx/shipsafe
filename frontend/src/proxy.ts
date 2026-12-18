@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { apiBase } from "@/lib/api";
+import { frameAncestorsDirective } from "@/lib/frame";
 
 /**
  * A strict, per-request Content-Security-Policy (Next.js 16 guide: app/guides/content-security-policy.md).
@@ -19,7 +20,7 @@ export function csp(nonce: string, dev: boolean): string {
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    "frame-ancestors 'none'",
+    frameAncestorsDirective(),
     "upgrade-insecure-requests",
   ].join("; ");
 }

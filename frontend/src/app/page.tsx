@@ -114,7 +114,7 @@ export default function Home() {
                 <Bot className="h-4 w-4" aria-hidden /> Connect your agent
               </Link>
               <Link href="#scan" className="inline-flex items-center gap-2 rounded-full border border-line-2 px-5 py-2.5 text-sm font-medium text-ink transition hover:border-ink">
-                Scan your own site
+                Try a live scan
               </Link>
             </div>
           </div>

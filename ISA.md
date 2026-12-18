@@ -1,7 +1,7 @@
 ---
 project: ShipSafe
 phase: climbing
-progress: 41/48
+progress: 43/50
 isa_format: lean
 principal_stated_goal: "Build and ship ShipSafe, a functional AI-powered website security assessment agent ... that can be hired and used directly through ASI:One." (full spec pasted 2026-12-15, Merry Shipmas 2026 · Fetch.ai Main Challenge + Nebius Power-Up)
 ---
@@ -80,6 +80,9 @@ A judge watches the agent actually connect to a real site, sees a real missing h
 - [x] ISC-35 A script from a domain tied to the 2024 polyfill.io operator (polyfill.io, bootcdn.net, bootcss.com, staticfile.net, staticfile.org; Sansec) fails critical; an http:// script on an https page fails high. Falsifier: unit tests. Evidence: scripts.test.ts polyfill/bootcdn/staticfile + http cases.
 - [x] ISC-36 The new `scripts` category (weight 10) leaves the score of a site with no third-party scripts unchanged. Falsifier: example.com fixture score before and after. Evidence: scripts.test.ts score-equality test; live example.com still 60/D on 2026-12-17.
 
+- [x] ISC-49 Peer testers can run a live scan with one click and no ownership confirmation, limited to the public demo hosts (example.com, github.com, expired.badssl.com), as a visitor scan under the trust rate limit; any other host still needs the confirmation. Falsifier: tests. Evidence: trust_api.test.ts one-click demo scans (3 demo hosts 202; shop.example, a look-alike host and an unconfirmed scan 400 with 0 scans run); local API 2026-12-18 demo example.com -> 60/D, shop.com -> not_a_demo_target.
+- [x] ISC-50 The site can be embedded only by origins listed in FRAME_ANCESTORS (https, no wildcard-all), and with none listed it sends frame-ancestors 'none' and X-Frame-Options DENY. Falsifier: tests plus served headers. Evidence: frontend tests/frame.test.ts; built server 2026-12-18 with the variable set -> frame-ancestors 'self' https://tester.example.com and no XFO; unset -> 'none' + DENY.
+
 ### F9 Trust oracle
 - [x] ISC-37 The agent publishes a typed TrustCheck protocol (request: url; response: verdict, score, grade, reasons, report id, report URL, signature) on Agentverse beside chat. Falsifier: probe agent sends TrustCheckRequest through Agentverse and gets a response. Status: protocol + handler built and unit-tested; local Bureau e2e passed; the run through Agentverse is owed after the Railway agent is back up.
 - [x] ISC-38 The verdict is a pure function of the report: stop on any failed critical/high or grade F/Incomplete, caution on grade C/D or any failed medium, go otherwise. Falsifier: table test. Evidence: backend/tests/trust.test.ts verdict table (8 cases).
@@ -133,6 +136,7 @@ A judge watches the agent actually connect to a real site, sees a real missing h
 | 42 | build | 2 | manual: /verify page in browser |
 
 ## Decisions
+- 2026-12-18 Peer feedback (@duc-34, @unisong): testers could not frame the site or scan without owning a site. Added an opt-in framing allowlist (FRAME_ANCESTORS) and one-click demo scans of three fixed public hosts; ownership confirmation stays for every other host.
 - 2026-12-16 Direction: trust layer for the agent economy (principal said yes to features 1–5; paid scans held until the deadline is known; MCP/agent-endpoint audits skipped as non-passive).
 - 2026-12-16 Trust checks scan as a visitor, not an owner: the same passive GETs a browser makes, so no ownership confirmation is asked. Owner features (watch, rescan) still ask.
 - 2026-12-15 discuss skipped: the principal's spec says "make reasonable engineering decisions without repeatedly asking" (proceed override).

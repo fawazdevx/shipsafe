@@ -13,6 +13,8 @@ import { canonical, diffReports, digestHex, isRegression, verdictOf, verifyAgent
 /** The ShipSafe agent on Agentverse. Only its signatures are stored as attestations. */
 export const DEFAULT_AGENT_ADDRESS = "agent1qt0tze9y0xd7ljt4lezzrvulju44nxt8llw8xlcsukk4wsx4q92rupwclpm";
 const TRUST_MAX_AGE_MS = 60 * 60 * 1000;
+/** Public sites anyone may run a one-click demo scan against, no ownership confirmation (a reserved documentation domain, a large public site, a public TLS test site). */
+export const DEMO_HOSTS = new Set(["example.com", "github.com", "expired.badssl.com"]);
 
 export interface AppOptions extends ServiceOptions {
   chat?: ChatFn;
@@ -119,7 +121,20 @@ export function createApp(opts: AppOptions = {}) {
     if (p === "/api/v1/scan" && req.method === "POST") {
       const b = await body(req);
       if (typeof b.url !== "string") return fail(400, "invalid_url", "Provide `url` as a string.");
-      const { job, deduped } = service.start(b.url, b.authorized === true, clientOf(req, server), { fresh: b.fresh === true });
+      // A demo scan skips the ownership confirmation only for the fixed public demo hosts, and runs as a
+      // visitor scan (the same passive GETs and rate limit as a trust check).
+      const demo = b.demo === true && b.authorized !== true;
+      if (demo) {
+        let host = "";
+        try {
+          host = parseTarget(b.url).hostname;
+        } catch (e) {
+          if (e instanceof TargetError) return fail(400, e.code, e.message);
+          throw e;
+        }
+        if (!DEMO_HOSTS.has(host)) return fail(400, "not_a_demo_target", `Demo scans are limited to ${[...DEMO_HOSTS].join(", ")}. For any other site, confirm you own it or are authorized to assess it.`);
+      }
+      const { job, deduped } = service.start(b.url, b.authorized === true, clientOf(req, server), { fresh: b.fresh === true, visitor: demo });
       return json({ scanId: job.id, status: job.status, target: job.target, deduped }, 202);
     }
 

@@ -41,6 +41,7 @@ Check: `https://<your-api-host>/api/v1/health` returns `{"ok":true,...}`, and th
 1. Netlify → Add new site → Import from Git → pick this repo. `netlify.toml` sets base `frontend`, the build command (`bun install --frozen-lockfile && bun run build`) and the publish directory.
 2. Site configuration → Environment variables → add `NEXT_PUBLIC_API_URL` = `https://<your-api-host>` (no trailing slash).
 3. Deploy. `NEXT_PUBLIC_API_URL` is baked into the build, so redeploy whenever it changes.
+4. Optional: `FRAME_ANCESTORS` = the https origins allowed to embed the site in an iframe (space-separated, e.g. a hackathon tester). Empty keeps `frame-ancestors 'none'` and `X-Frame-Options: DENY`. Wildcards like `*` or `https:` are dropped, so the clickjacking check keeps passing. Redeploy after changing it.
 
 Netlify builds with Bun because `frontend/bun.lock` is the only lockfile and `frontend/package.json` has no `packageManager` field. Keep it that way: adding a `package-lock.json` switches Netlify back to npm.
 

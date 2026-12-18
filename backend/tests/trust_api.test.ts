@@ -167,3 +167,22 @@ describe("per-user rate limits for the co-located agent", () => {
     expect((await scan("two.example", { authorization: "Bearer wrong", "x-shipsafe-client": "agent1bob" })).status).toBe(429);
   });
 });
+
+describe("one-click demo scans", () => {
+  test("a demo host scans with no ownership confirmation", async () => {
+    const { post } = app();
+    for (const url of ["example.com", "https://github.com/", "expired.badssl.com"]) {
+      const r = await post("/api/v1/scan", { url, demo: true });
+      expect(r.status).toBe(202);
+    }
+  });
+  test("any other host still needs the confirmation, demo flag or not", async () => {
+    const { post, calls } = app();
+    const r = await post("/api/v1/scan", { url: "shop.example", demo: true });
+    expect(r.status).toBe(400);
+    expect(((await r.json()) as any).error?.code ?? "").toBe("not_a_demo_target");
+    expect((await post("/api/v1/scan", { url: "evil.example.com.attacker.net", demo: true })).status).toBe(400);
+    expect((await post("/api/v1/scan", { url: "example.com" })).status).toBe(400);
+    expect(calls()).toBe(0);
+  });
+});
